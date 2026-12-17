@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trail Notes · Sample Helm dashboard</title>
+  <link rel="stylesheet" href="../skills/helm/references/dashboard-layouts.css">
+  <link rel="stylesheet" href="../skills/helm/references/dashboard-schematic.css">
+  <style>
+    body { margin: 0; background: #0d1722; }
+    [data-helm-section] p { margin: 0 0 .6rem; }
+    [data-helm-section] p:last-child { margin-bottom: 0; }
+    h1 small { display: block; margin-bottom: .4rem; font-size: .875rem; letter-spacing: .02em; }
+    [data-helm-section="schematic"] { margin: 0; }
+    [data-helm-section="schematic"] figcaption { color: var(--helm-text); }
+    dl { margin: 0; }
+    dt { font-weight: 700; }
+    dd { margin: 0 0 .5rem; }
+    dd:last-child { margin-bottom: 0; }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: .55rem;
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+    .steps li {
+      padding: .55rem .75rem;
+      border: 1px solid var(--helm-border);
+      border-radius: 6px;
+      background: var(--helm-emphasis);
+    }
+    .steps small { display: block; }
+    #next-prompt { color: var(--helm-text); user-select: all; }
+    #copy-status { margin-inline-start: .5rem; }
+    @media (max-width: 700px) {
+      .steps { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main data-helm-layout="overview">
+    <h1 data-helm-section="title"><small>Synthetic Helm dashboard · Overview</small>Trail Notes</h1>
+    <section data-helm-section="context" aria-label="Project goal and current state">
+      <div>
+        <h2>Project goal</h2>
+        <p>Let hikers export their saved trail notes to a CSV file.</p>
+      </div>
+      <div>
+        <h2>Current state</h2>
+        <p>The export passed its three-note fixture check. The empty-selection check is pending.</p>
+        <small>Example checkpoint · <time datetime="2026-01-15">January 15, 2026</time></small>
+      </div>
+    </section>
+    <figure data-helm-section="schematic" aria-labelledby="flow-title">
+      <figcaption id="flow-title"><h2>Export flow</h2></figcaption>
+      <ol class="steps" role="list">
+        <li><strong>Select saved notes</strong><small>Verified with three notes</small></li>
+        <li><strong>Build the CSV</strong><small>Verified header and rows</small></li>
+        <li><strong>Handle no selection</strong><small>Check pending</small></li>
+      </ol>
+    </figure>
+    <section data-helm-section="next" aria-labelledby="next-title">
+      <h2 id="next-title">Next action</h2>
+      <p><small>DEMO-02 · Proposed · Project owner</small></p>
+      <p id="next-prompt">Select no trail notes. Try to export. Verify that the app shows a message and downloads no file.</p>
+      <button type="button" data-helm-copy>Copy next action</button>
+      <small id="copy-status" role="status"></small>
+    </section>
+    <section data-helm-section="recap" aria-labelledby="recap-title">
+      <h2 id="recap-title">Latest recap</h2>
+      <dl>
+        <dt>Result</dt>
+        <dd>The export produced one header and three rows.</dd>
+        <dt>Next</dt>
+        <dd>Check an empty selection (DEMO-02).</dd>
+        <dt>Why</dt>
+        <dd>Confirm that the app does not download a blank file.</dd>
+      </dl>
+    </section>
+    <section id="fixture-result" data-helm-section="evidence" aria-labelledby="evidence-title">
+      <h2 id="evidence-title">Evidence and documents</h2>
+      <p><strong>Fixture result.</strong> The sample CSV had the expected header and all three selected notes in order.</p>
+      <p><a href="#flow-title">Export flow</a> · <a href="#acceptance-checks">Acceptance checks</a></p>
+    </section>
+    <section id="acceptance-checks" data-helm-section="history" aria-labelledby="history-title">
+      <h2 id="history-title">Acceptance checks</h2>
+      <dl>
+        <dt>DEMO-01 · Verified in the example</dt>
+        <dd>Export the header and every selected note.</dd>
+        <dt>DEMO-02 · Proposed</dt>
+        <dd>Show a message and download no file for an empty selection.</dd>
+      </dl>
+      <p><a href="#fixture-result">See fixture result</a></p>
+    </section>
+  </main>
+  <script>
+    const copyButton = document.querySelector('[data-helm-copy]');
+    const nextPrompt = document.querySelector('#next-prompt');
+    const copyStatus = document.querySelector('#copy-status');
+
+    copyButton.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(nextPrompt.textContent.trim());
+        copyStatus.textContent = 'Copied.';
+      } catch {
+        copyStatus.textContent = 'Select the instruction above and copy it.';
+      }
+    });
+  </script>
+</body>
+</html>

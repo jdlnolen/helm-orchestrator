@@ -1,0 +1,534 @@
+"""Unit tests for the Helm freshness checker and release builder.
+
+All `gh` and `codex` calls go through a scripted runner; nothing touches the
+network or installs a package.
+"""
+
+import contextlib
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import build_release  # noqa: E402
+import helm_check as hc  # noqa: E402
+
+SHA_A = "a" * 40
+SHA_B = "b" * 40
+REF = ("gh", "api", "--method", "GET", f"repos/{hc.REPOSITORY}/git/ref/heads/{hc.BRANCH}")
+UPGRADE = hc.UPGRADE_ARGS
+ADD = hc.ADD_ARGS
+LIST = hc.LIST_ARGS
+MARKETPLACES = ("codex", "plugin", "marketplace", "list", "--json")
+
+
+def release_cmd(sha):
+    return ("gh", "api", "--method", "GET", "-H", "Accept: application/vnd.github.raw+json",
+            f"repos/{hc.REPOSITORY}/contents/{hc.RELEASE_FILE}?ref={sha}")
+
+
+def ok(payload):
+    return (0, payload if isinstance(payload, str) else json.dumps(payload), "")
+
+
+def fail(stderr, code=1):
+    return (code, "", stderr)
+
+
+def ref(sha):
+    return ok({"ref": f"refs/heads/{hc.BRANCH}", "object": {"sha": sha, "type": "commit"}})
+
+
+def list_entry(enabled=True, version="0.3.0", plugin_id=hc.PLUGIN_ID):
+    marketplace = plugin_id.split("@", 1)[1]
+    return {"pluginId": plugin_id, "name": hc.PLUGIN, "marketplaceName": marketplace,
+            "version": version, "installed": True, "enabled": enabled}
+
+
+def plugin_list(state="enabled", version="0.3.0"):
+    installed = [] if state == "absent" else [list_entry(enabled=state == "enabled", version=version)]
+    return ok({"installed": installed, "available": []})
+
+
+class FakeRunner:
+    """Scripted stand-in for run_command. A list value is consumed in order, repeating its last reply."""
+
+    def __init__(self, responses):
+        self.responses = {key: list(value) if isinstance(value, list) else [value]
+                          for key, value in responses.items()}
+        self.calls = []
+
+    def __call__(self, args, timeout):
+        assert isinstance(args, list), "commands must be argument arrays"
+        assert 0 < timeout <= hc.UPDATE_TIMEOUT
+        key = tuple(args)
+        self.calls.append(key)
+        if key not in self.responses:
+            raise AssertionError(f"unexpected command: {args}")
+        queue = self.responses[key]
+        reply = queue.pop(0) if len(queue) > 1 else queue[0]
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+
+def make_package(path, version="0.3.0", skill_text="Helm skill\n"):
+    path = Path(path)
+    files = {
+        "README.md": f"# Helm\n\n> **New in {version}**. Example release note.\n",
+        "plugin.json": json.dumps({"name": hc.PLUGIN, "version": version}) + "\n",
+        "skills/helm/SKILL.md": skill_text,
+        "scripts/tool.py": "print('helm')\n",
+    }
+    for rel, text in files.items():
+        target = path / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+    return path
+
+
+def publish(path):
+    """Write release.json into a package and return its text."""
+    text = build_release.render(build_release.build_release(path))
+    (Path(path) / hc.RELEASE_FILE).write_text(text, encoding="utf-8")
+    return text
+
+
+class TempCase(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.tmp = Path(temp.name)
+
+
+class BuildReleaseTests(TempCase):
+    def test_inventory_is_deterministic_and_skips_runtime_files(self):
+        pkg = make_package(self.tmp / "pkg")
+        for rel in (".git/config", "scripts/__pycache__/tool.cpython-312.pyc", ".DS_Store", ".env",
+                    ".env.local", "work/note.txt", "outputs/run.log", "release.json"):
+            target = pkg / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("ignored\n", encoding="utf-8")
+        first = build_release.render(build_release.build_release(pkg))
+        second = build_release.render(build_release.build_release(pkg))
+        self.assertEqual(first, second)
+        data = json.loads(first)
+        self.assertEqual([entry["path"] for entry in data["files"]],
+                         ["README.md", "plugin.json", "scripts/tool.py", "skills/helm/SKILL.md"])
+        self.assertEqual(hc.validate_release(data)["files"]["scripts/tool.py"],
+                         hc.hash_file(pkg / "scripts/tool.py"))
+
+    def test_version_comes_from_plugin_json(self):
+        pkg = make_package(self.tmp / "pkg", version="1.2.3")
+        self.assertEqual(build_release.build_release(pkg)["version"], "1.2.3")
+
+    def test_requires_current_onboarding_release_note(self):
+        pkg = make_package(self.tmp / "pkg", version="1.2.3")
+        guide = pkg / "README.md"
+        for note in ("> **New in 1.2.2**. Previous release.", "> **New in 1.2.3**. "):
+            with self.subTest(note=note):
+                guide.write_text(f"# Helm\n\n{note}\n", encoding="utf-8")
+                with self.assertRaisesRegex(build_release.ReleaseError, r"README.md.*1\.2\.3"):
+                    build_release.build_release(pkg)
+        guide.unlink()
+        with self.assertRaisesRegex(build_release.ReleaseError, r"README.md.*1\.2\.3"):
+            build_release.build_release(pkg)
+
+    def test_rejects_other_plugin_identity(self):
+        pkg = make_package(self.tmp / "pkg")
+        (pkg / "plugin.json").write_text(json.dumps({"name": "model-handoff", "version": "0.3.0"}))
+        with self.assertRaises(build_release.ReleaseError):
+            build_release.build_release(pkg)
+
+    @unittest.skipUnless(hasattr(os, "symlink"), "symlinks unavailable")
+    def test_rejects_symlinks(self):
+        pkg = make_package(self.tmp / "pkg")
+        os.symlink(pkg / "plugin.json", pkg / "link.json")
+        with self.assertRaises(build_release.ReleaseError):
+            build_release.build_release(pkg)
+
+
+class InventoryValidationTests(unittest.TestCase):
+    @staticmethod
+    def release(files, **overrides):
+        data = {"schema": hc.RELEASE_SCHEMA, "name": hc.PLUGIN, "marketplace": hc.MARKETPLACE,
+                "version": "0.3.0", "files": files,
+                "repository": hc.REPOSITORY, "branch": hc.BRANCH}
+        data.update(overrides)
+        return data
+
+    @staticmethod
+    def entry(path, size=1, digest="0" * 64):
+        return {"path": path, "size": size, "sha256": digest}
+
+    def test_rejects_unsafe_paths(self):
+        for path in ("../outside", "a/../../b", "/etc/passwd", "C:/x", "a\\b", "", "./a", "a//b",
+                     ".git/config", "release.json", "pkg/__pycache__/m.pyc", ".env", "a\x00b", 7, None):
+            with self.subTest(path=path), self.assertRaises(hc.CheckError) as ctx:
+                hc.validate_release(self.release([self.entry(path)]))
+            self.assertEqual(ctx.exception.kind, "malformed")
+
+    def test_rejects_malformed_entries_and_identity(self):
+        cases = {
+            "duplicate": self.release([self.entry("a"), self.entry("a")]),
+            "negative size": self.release([self.entry("a", size=-1)]),
+            "boolean size": self.release([self.entry("a", size=True)]),
+            "short digest": self.release([self.entry("a", digest="abc")]),
+            "empty inventory": self.release([]),
+            "other plugin": self.release([self.entry("a")], name="other"),
+            "other marketplace": self.release([self.entry("a")], marketplace="someone-else"),
+            "other repository": self.release([self.entry("a")], repository="example/other"),
+            "other branch": self.release([self.entry("a")], branch="preview"),
+            "unknown schema": self.release([self.entry("a")], schema=2),
+            "bad version": self.release([self.entry("a")], version="latest"),
+            "not an object": [],
+        }
+        for name, data in cases.items():
+            with self.subTest(name), self.assertRaises(hc.CheckError) as ctx:
+                hc.validate_release(data)
+            self.assertEqual(ctx.exception.kind, "malformed")
+
+
+class StatusTests(TempCase):
+    READ_ONLY = {LIST, REF, release_cmd(SHA_A)}
+
+    def setUp(self):
+        super().setUp()
+        self.pkg = make_package(self.tmp / "installed")
+        self.release_text = publish(self.pkg)
+
+    def status(self, listing=None, ref_reply=None, release_reply=None):
+        runner = FakeRunner({
+            LIST: listing if listing is not None else plugin_list(),
+            REF: ref_reply if ref_reply is not None else ref(SHA_A),
+            release_cmd(SHA_A): release_reply if release_reply is not None else ok(self.release_text),
+        })
+        result, code = hc.check_status(self.pkg, runner)
+        self.assertTrue(set(runner.calls) <= self.READ_ONLY, runner.calls)
+        return result, code, runner
+
+    def test_ready_when_package_and_install_match_latest(self):
+        result, code, runner = self.status()
+        self.assertEqual(code, hc.EXIT_OK)
+        self.assertEqual((result["freshness"], result["readiness"], result["ready"]), ("current", "ready", True))
+        self.assertEqual(result["upstream_revision"], SHA_A)
+        self.assertEqual((result["local_version"], result["latest_version"]), ("0.3.0", "0.3.0"))
+        self.assertLess(runner.calls.index(REF), runner.calls.index(release_cmd(SHA_A)))
+
+    def test_newer_upstream_release_is_outdated(self):
+        newer = publish(make_package(self.tmp / "upstream", version="0.4.0", skill_text="Helm skill v2\n"))
+        result, code, _ = self.status(release_reply=ok(newer))
+        self.assertEqual(code, hc.EXIT_OUTDATED)
+        self.assertEqual(result["freshness"], "outdated")
+        self.assertEqual((result["local_version"], result["latest_version"]), ("0.3.0", "0.4.0"))
+        self.assertIn("skills/helm/SKILL.md", result["differences"]["changed"])
+        self.assertFalse(result["ready"])
+
+    def test_same_version_label_with_different_bytes_is_not_current(self):
+        other = publish(make_package(self.tmp / "upstream", skill_text="changed upstream\n"))
+        result, code, _ = self.status(release_reply=ok(other))
+        self.assertEqual(result["freshness"], "outdated")
+        self.assertEqual(code, hc.EXIT_OUTDATED)
+
+    def test_local_release_newer_than_upstream_is_modified(self):
+        older = publish(make_package(self.tmp / "upstream", version="0.2.0", skill_text="old\n"))
+        result, code, _ = self.status(release_reply=ok(older))
+        self.assertEqual((result["freshness"], code), ("modified", hc.EXIT_MODIFIED))
+
+    def test_local_package_changes_are_modified(self):
+        def edit(pkg):
+            (pkg / "skills/helm/SKILL.md").write_text("tampered\n", encoding="utf-8")
+
+        def remove(pkg):
+            (pkg / "scripts/tool.py").unlink()
+
+        def add(pkg):
+            (pkg / "skills/helm/extra.md").write_text("extra\n", encoding="utf-8")
+
+        cases = (
+            ("edited", edit, "changed", ["skills/helm/SKILL.md"]),
+            ("missing", remove, "missing", ["scripts/tool.py"]),
+            ("extra", add, "extra", ["skills/helm/extra.md"]),
+        )
+        for name, mutate, field, paths in cases:
+            with self.subTest(name):
+                self.pkg = make_package(self.tmp / name)
+                self.release_text = publish(self.pkg)
+                mutate(self.pkg)
+                result, code, _ = self.status()
+                self.assertEqual((result["freshness"], code), ("modified", hc.EXIT_MODIFIED))
+                self.assertEqual(result["differences"][field], paths)
+                self.assertFalse(result["ready"])
+
+    def test_current_package_requires_enabled_matching_install(self):
+        other_market = ok({"installed": [list_entry(plugin_id="helm@someone-else")], "available": []})
+        only_available = ok({"installed": [], "available": [list_entry()]})
+        cases = (
+            ("absent", plugin_list("absent"), "not_installed", hc.EXIT_NOT_READY),
+            ("only available", only_available, "not_installed", hc.EXIT_NOT_READY),
+            ("other marketplace", other_market, "not_installed", hc.EXIT_NOT_READY),
+            ("disabled", plugin_list("disabled"), "disabled", hc.EXIT_NOT_READY),
+            ("older install", plugin_list(version="0.2.0"), "installed_version_mismatch", hc.EXIT_OUTDATED),
+            ("list denied", fail("error: permission denied"), "installation_unknown", hc.EXIT_UNKNOWN),
+            ("list unreadable", ok("not json"), "installation_unknown", hc.EXIT_UNKNOWN),
+        )
+        for name, listing, readiness, expected in cases:
+            with self.subTest(name):
+                result, code, _ = self.status(listing=listing)
+                self.assertEqual(result["freshness"], "current")
+                self.assertEqual(result["readiness"], readiness)
+                self.assertFalse(result["ready"])
+                self.assertEqual(code, expected)
+                self.assertNotEqual(code, hc.EXIT_OK)
+
+    def test_upstream_failures_are_unknown(self):
+        cases = {
+            "auth": fail("To get started with GitHub CLI, please run:  gh auth login"),
+            "network": fail("error connecting to api.github.com"),
+            "not_found": fail("gh: Not Found (HTTP 404)"),
+            "permission": fail("HTTP 403: Resource not accessible by integration"),
+            "timeout": hc.CheckError("timeout", "gh did not finish within 20s"),
+            "missing_tool": hc.CheckError("missing_tool", "gh is not installed or not on PATH"),
+        }
+        for kind, reply in cases.items():
+            with self.subTest(kind):
+                result, code, runner = self.status(ref_reply=reply)
+                self.assertEqual(code, hc.EXIT_UNKNOWN)
+                self.assertEqual((result["freshness"], result["ready"]), ("unknown", False))
+                self.assertEqual(result["unverified"]["kind"], kind)
+                self.assertNotIn(release_cmd(SHA_A), runner.calls)
+
+    def test_release_fetch_failure_after_ref_is_unknown(self):
+        result, code, _ = self.status(release_reply=fail("gh: Not Found (HTTP 404)"))
+        self.assertEqual(code, hc.EXIT_UNKNOWN)
+        self.assertEqual(result["upstream_revision"], SHA_A)
+        self.assertEqual(result["unverified"]["kind"], "not_found")
+
+    def test_malformed_upstream_data_is_unknown(self):
+        cases = {
+            "ref without sha": {"ref_reply": ok({"object": {}})},
+            "ref not json": {"ref_reply": ok("<html>")},
+            "release not json": {"release_reply": ok("not json")},
+            "release missing fields": {"release_reply": ok({"schema": hc.RELEASE_SCHEMA})},
+        }
+        for name, kwargs in cases.items():
+            with self.subTest(name):
+                result, code, _ = self.status(**kwargs)
+                self.assertEqual((result["freshness"], code), ("unknown", hc.EXIT_UNKNOWN))
+                self.assertEqual(result["unverified"]["kind"], "malformed")
+
+    def test_traversal_inventory_is_rejected_before_local_reads(self):
+        (self.tmp / "secret.txt").write_text("outside\n", encoding="utf-8")
+        release = json.loads(self.release_text)
+        release["files"].append({"path": "../secret.txt", "size": 8, "sha256": "0" * 64})
+        with mock.patch.object(hc, "compare_package") as compare, \
+                mock.patch.object(hc, "hash_file", side_effect=AssertionError("local file read")) as hashed:
+            result, code, _ = self.status(release_reply=ok(release))
+        self.assertEqual((result["freshness"], code), ("unknown", hc.EXIT_UNKNOWN))
+        self.assertEqual(result["unverified"]["kind"], "malformed")
+        compare.assert_not_called()
+        hashed.assert_not_called()
+
+
+class RunCommandTests(unittest.TestCase):
+    def test_uses_argument_array_without_shell_and_with_timeout(self):
+        completed = subprocess.CompletedProcess(["gh"], 0, "out", "")
+        with mock.patch.object(hc.subprocess, "run", return_value=completed) as run:
+            self.assertEqual(hc.run_command(["gh", "api", "x"], 7), (0, "out", ""))
+        args, kwargs = run.call_args
+        self.assertEqual(args[0], ["gh", "api", "x"])
+        self.assertIs(kwargs["shell"], False)
+        self.assertEqual(kwargs["timeout"], 7)
+        self.assertIs(kwargs["stdin"], subprocess.DEVNULL)
+
+    def test_launch_failures_are_classified(self):
+        cases = (
+            (subprocess.TimeoutExpired(["gh"], 7), "timeout"),
+            (FileNotFoundError(), "missing_tool"),
+            (PermissionError(13, "Permission denied"), "permission"),
+        )
+        for error, kind in cases:
+            with self.subTest(kind), mock.patch.object(hc.subprocess, "run", side_effect=error), \
+                    self.assertRaises(hc.CheckError) as ctx:
+                hc.run_command(["gh", "api", "x"], 7)
+            self.assertEqual(ctx.exception.kind, kind)
+
+    def test_failure_detail_redacts_tokens(self):
+        error = hc.classify_failure("gh api", 1, "HTTP 401: Bad credentials ghp_abcDEF1234567890\nsecond line")
+        self.assertEqual(error.kind, "auth")
+        self.assertNotIn("ghp_abcDEF", error.detail)
+        self.assertNotIn("second line", error.detail)
+
+
+class UpdateTests(TempCase):
+    def setUp(self):
+        super().setUp()
+        self.local = make_package(self.tmp / "local", version="0.2.0", skill_text="old\n")
+        publish(self.local)
+        self.upstream = make_package(self.tmp / "upstream")
+        self.release_text = publish(self.upstream)
+        self.installed = self.tmp / "cache" / "helm" / "0.3.0"
+        shutil.copytree(self.upstream, self.installed)
+
+    def runner(self, overrides=None):
+        responses = {
+            REF: ref(SHA_A),
+            release_cmd(SHA_A): ok(self.release_text),
+            MARKETPLACES: ok({"marketplaces": [{"name": hc.MARKETPLACE, "marketplaceSource": {
+                "sourceType": "git", "source": f"https://github.com/{hc.REPOSITORY}.git",
+            }}]}),
+            UPGRADE: ok({"marketplace": hc.MARKETPLACE}),
+            ADD: ok({"pluginId": hc.PLUGIN_ID, "installedPath": str(self.installed)}),
+            LIST: plugin_list(),
+        }
+        responses.update(overrides or {})
+        return FakeRunner(responses)
+
+    @staticmethod
+    def mutations(runner):
+        return [call for call in runner.calls if call in (UPGRADE, ADD)]
+
+    def test_runs_only_scoped_commands_then_reverifies(self):
+        runner = self.runner()
+        result, code = hc.run_update(self.local, runner)
+        self.assertEqual(code, hc.EXIT_OK)
+        self.assertEqual((result["outcome"], result["readiness"]), ("updated", "ready"))
+        self.assertEqual(self.mutations(runner), [UPGRADE, ADD])
+        self.assertLess(runner.calls.index(MARKETPLACES), runner.calls.index(UPGRADE))
+        self.assertEqual((result["installed_revision"], result["installed_version"]), (SHA_A, "0.3.0"))
+        self.assertEqual(result["installed_path"], str(self.installed))
+        ref_calls = [index for index, call in enumerate(runner.calls) if call == REF]
+        self.assertEqual(len(ref_calls), 2)
+        self.assertGreater(ref_calls[-1], runner.calls.index(ADD))
+
+    def test_installed_package_mismatch_is_reported(self):
+        def edit():
+            (self.installed / "skills/helm/SKILL.md").write_text("tampered\n", encoding="utf-8")
+
+        def leftover():
+            (self.installed / "skills/old").mkdir()
+            (self.installed / "skills/old/SKILL.md").write_text("stale\n", encoding="utf-8")
+
+        for name, mutate in (("edited", edit), ("leftover", leftover)):
+            with self.subTest(name):
+                shutil.rmtree(self.installed)
+                shutil.copytree(self.upstream, self.installed)
+                mutate()
+                result, code = hc.run_update(self.local, self.runner())
+                self.assertEqual((result["outcome"], code), ("mismatch", hc.EXIT_MODIFIED))
+                self.assertIsNone(result["installed_revision"])
+
+    def test_codex_install_receipt_does_not_change_package_freshness(self):
+        (self.installed / ".codex-marketplace-install.json").write_text(
+            json.dumps({"source": "codex-manager", "revision": SHA_A}), encoding="utf-8")
+        result, code = hc.run_update(self.local, self.runner())
+        self.assertEqual((result["outcome"], code), ("updated", hc.EXIT_OK))
+        self.assertEqual(result["installed_revision"], SHA_A)
+        self.assertEqual(result["differences"]["extra"], [])
+
+    def test_branch_moved_to_installed_revision_is_accepted(self):
+        older = publish(make_package(self.tmp / "older", version="0.2.5", skill_text="older\n"))
+        runner = self.runner({
+            REF: [ref(SHA_A), ref(SHA_B)],
+            release_cmd(SHA_A): ok(older),
+            release_cmd(SHA_B): ok(self.release_text),
+        })
+        result, code = hc.run_update(self.local, runner)
+        self.assertEqual((result["outcome"], code), ("updated", hc.EXIT_OK))
+        self.assertEqual((result["upstream_revision"], result["installed_revision"]), (SHA_B, SHA_B))
+
+    def test_branch_moved_past_installed_revision_is_outdated(self):
+        newer = publish(make_package(self.tmp / "newer", version="0.4.0", skill_text="newer\n"))
+        runner = self.runner({REF: [ref(SHA_A), ref(SHA_B)], release_cmd(SHA_B): ok(newer)})
+        result, code = hc.run_update(self.local, runner)
+        self.assertEqual((result["outcome"], code), ("outdated", hc.EXIT_OUTDATED))
+        self.assertEqual((result["installed_revision"], result["upstream_revision"]), (SHA_A, SHA_B))
+        self.assertEqual(result["latest_version"], "0.4.0")
+
+    def test_unverified_upstream_changes_nothing(self):
+        runner = self.runner({REF: fail("To get started with GitHub CLI, please run:  gh auth login")})
+        result, code = hc.run_update(self.local, runner)
+        self.assertEqual((result["outcome"], code), ("unknown", hc.EXIT_UNKNOWN))
+        self.assertEqual(result["unverified"]["kind"], "auth")
+        self.assertEqual(self.mutations(runner), [])
+        self.assertEqual(result["commands"], [])
+
+    def test_unverified_marketplace_source_changes_nothing(self):
+        cases = (
+            [],
+            [{"name": hc.MARKETPLACE, "marketplaceSource": {"sourceType": "local"}}],
+            [{"name": hc.MARKETPLACE, "marketplaceSource": {
+                "sourceType": "git", "source": "https://github.com/example/other.git",
+            }}],
+        )
+        for entries in cases:
+            with self.subTest(entries=entries):
+                runner = self.runner({MARKETPLACES: ok({"marketplaces": entries})})
+                result, code = hc.run_update(self.local, runner)
+                self.assertEqual((result["outcome"], code), ("unknown", hc.EXIT_UNKNOWN))
+                self.assertEqual(result["unverified"]["kind"], "marketplace_source")
+                self.assertEqual(self.mutations(runner), [])
+                self.assertEqual(result["commands"], [])
+
+    def test_manager_failure_stops_before_install(self):
+        runner = self.runner({UPGRADE: fail("marketplace upgrade failed")})
+        result, code = hc.run_update(self.local, runner)
+        self.assertEqual((result["outcome"], code), ("failed", hc.EXIT_ERROR))
+        self.assertNotIn(ADD, runner.calls)
+
+    def test_missing_installed_path_fails(self):
+        result, code = hc.run_update(self.local, self.runner({ADD: ok({"pluginId": hc.PLUGIN_ID})}))
+        self.assertEqual((result["outcome"], code), ("failed", hc.EXIT_ERROR))
+        self.assertEqual(result["unverified"]["kind"], "manager_output")
+
+    def test_non_plugin_installed_path_is_rejected_without_scanning(self):
+        runner = self.runner({ADD: ok({"installedPath": str(self.tmp)})})
+        with mock.patch.object(hc, "compare_package", side_effect=AssertionError("must not scan unrelated root")):
+            result, code = hc.run_update(self.local, runner)
+        self.assertEqual((result["outcome"], code), ("failed", hc.EXIT_ERROR))
+        self.assertEqual(result["unverified"]["kind"], "manager_output")
+
+    def test_post_install_branch_check_failure_is_unknown(self):
+        runner = self.runner({REF: [ref(SHA_A), hc.CheckError("network", "offline")]})
+        result, code = hc.run_update(self.local, runner)
+        self.assertEqual((result["outcome"], code), ("unknown", hc.EXIT_UNKNOWN))
+        self.assertEqual(result["installed_revision"], SHA_A)
+
+    def test_verified_install_that_is_disabled_is_not_ready(self):
+        result, code = hc.run_update(self.local, self.runner({LIST: plugin_list("disabled")}))
+        self.assertEqual((result["outcome"], result["readiness"], code), ("not_ready", "disabled", hc.EXIT_NOT_READY))
+
+
+class MainTests(TempCase):
+    def test_json_output_is_deterministic(self):
+        pkg = make_package(self.tmp / "pkg")
+        text = publish(pkg)
+        outputs = []
+        for _ in range(2):
+            runner = FakeRunner({LIST: plugin_list(), REF: ref(SHA_A), release_cmd(SHA_A): ok(text)})
+            buffer = io.StringIO()
+            with mock.patch.object(hc, "plugin_root", return_value=pkg), contextlib.redirect_stdout(buffer):
+                code = hc.main(["status", "--json"], run=runner)
+            self.assertEqual(code, hc.EXIT_OK)
+            outputs.append(buffer.getvalue())
+        self.assertEqual(outputs[0], outputs[1])
+        self.assertEqual(json.loads(outputs[0])["exit_code"], hc.EXIT_OK)
+
+    def test_usage_error_does_not_reuse_outdated_code(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as ctx:
+            hc.main(["bogus"], run=FakeRunner({}))
+        self.assertEqual(ctx.exception.code, hc.EXIT_ERROR)
+
+
+if __name__ == "__main__":
+    unittest.main()

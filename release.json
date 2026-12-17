@@ -1,0 +1,90 @@
+{
+  "branch": "main",
+  "files": [
+    {
+      "path": ".agents/plugins/marketplace.json",
+      "sha256": "91399e170ba48e8bcf11da74507cdf3162f08fb1690d5cdfc222372a172a2d6a",
+      "size": 350
+    },
+    {
+      "path": ".codex-plugin/plugin.json",
+      "sha256": "26a0ee4af5c1df979c04adb77000827c82adbc7cdf135f2644a405aedaa6e72f",
+      "size": 187
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "530ff05cc02a656c81110f293c2870b6dacd400ab0cdf8f0b243995fab87bb40",
+      "size": 88
+    },
+    {
+      "path": "INTEGRATION.md",
+      "sha256": "6da5678e92dd6e6dac80c66a95933e67845844ca1d7e52662f833635577932f9",
+      "size": 1881
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "a734d679d0b445edafd8b391c9e1f9f8b47706d1e1c4cf1ed8926d1243998201",
+      "size": 1066
+    },
+    {
+      "path": "README.md",
+      "sha256": "9005018379edf784b686d48fe6929988ebc6658a82a0e06dbf26f21d42702744",
+      "size": 2524
+    },
+    {
+      "path": "examples/dashboard.html",
+      "sha256": "3fcb79217cee613d2c5d5e9e05c605ff3748c590fccf2cb1895374383950b43d",
+      "size": 4804
+    },
+    {
+      "path": "examples/trail-notes.md",
+      "sha256": "1b6b12593783875f4a125d1c910eec407a565c9fbf556f3ee12b9c604c0b5dbe",
+      "size": 728
+    },
+    {
+      "path": "plugin.json",
+      "sha256": "cd9a5e5ffc78ef7918cdc08209465f392046de0dc51ca9fa445bc0699a71d1d3",
+      "size": 237
+    },
+    {
+      "path": "scripts/build_release.py",
+      "sha256": "b1d75764e358f84580e869ee17acdc2c20062b3ad6834cdd358248780665a6be",
+      "size": 3831
+    },
+    {
+      "path": "scripts/helm_check.py",
+      "sha256": "2f4a349eae87325aeb632f083ae391493562715c200d5eb524ef05fdf628e895",
+      "size": 26844
+    },
+    {
+      "path": "skills/helm/SKILL.md",
+      "sha256": "4bcbefcab56565c7d10b098a7bbd17f44d5d6c8fbaae26bece505099eb926e40",
+      "size": 4122
+    },
+    {
+      "path": "skills/helm/agents/openai.yaml",
+      "sha256": "824364343aa6988898d21a29dc31c7654f585f97a892df2ab8c9d81e3a031599",
+      "size": 288
+    },
+    {
+      "path": "skills/helm/references/dashboard-layouts.css",
+      "sha256": "82b38b419f5547160ca56eb05b7b2045fbfff773ee4dac4d4daaa2ab385e8662",
+      "size": 6083
+    },
+    {
+      "path": "skills/helm/references/dashboard-schematic.css",
+      "sha256": "b690fa457d1ddaac17b3d3a70ad72d256bcf00e70478793bbf1babc34d242856",
+      "size": 2100
+    },
+    {
+      "path": "tests/test_helm_check.py",
+      "sha256": "9595eaa32f9366792cc19c3c537549b3b28e50dd0a3e75da87f2d7437cd44ca2",
+      "size": 25860
+    }
+  ],
+  "marketplace": "jdlnolen-helm-public",
+  "name": "helm",
+  "repository": "jdlnolen/helm-orchestrator",
+  "schema": 1,
+  "version": "0.1.0"
+}

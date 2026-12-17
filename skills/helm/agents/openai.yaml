@@ -1,0 +1,6 @@
+interface:
+  display_name: "Helm"
+  short_description: "Plan project work, check status, and resume from evidence"
+  default_prompt: "Use $helm help to get started, $helm status to review your project, or $helm demo to see a fictional example."
+policy:
+  allow_implicit_invocation: false

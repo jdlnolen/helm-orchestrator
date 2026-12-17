@@ -1,0 +1,60 @@
+[data-helm-layout]:has(> [data-helm-section="schematic"]) {
+  --helm-areas: "title title" "context context" "schematic schematic" "next recap" "evidence history";
+}
+[data-helm-layout="brief"]:has(> [data-helm-section="schematic"]) {
+  --helm-areas: "title" "context" "schematic" "next" "recap" "evidence" "history";
+}
+[data-helm-layout="decision"]:has(> [data-helm-section="schematic"]) {
+  --helm-areas: "title title" "context context" "schematic schematic" "next recap" "next history" "evidence evidence";
+}
+[data-helm-layout="evidence"]:has(> [data-helm-section="schematic"]) {
+  --helm-areas: "title title" "context context" "schematic schematic" "next evidence" "recap evidence" "history evidence";
+}
+[data-helm-layout="review"]:has(> [data-helm-section="schematic"]) {
+  --helm-areas: "title title" "context context" "schematic schematic" "next next" "recap history" "evidence history";
+}
+[data-helm-layout] > [data-helm-section="schematic"] {
+  grid-area: schematic;
+  color: var(--helm-text);
+}
+[data-helm-section="schematic"] .helm-schematic-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .3rem .8rem;
+}
+[data-helm-section="schematic"] figure {
+  margin: .5rem 0 0;
+}
+[data-helm-section="schematic"] figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 15rem;
+}
+[data-helm-section="schematic"] figure .helm-schematic-narrow {
+  display: none;
+}
+[data-helm-section="schematic"] figcaption,
+[data-helm-section="schematic"] .helm-schematic-note {
+  color: var(--helm-muted);
+}
+[data-helm-section="schematic"] .helm-schematic-note {
+  font-size: .875rem;
+}
+[data-helm-section="schematic"] details {
+  margin-top: .5rem;
+}
+@media (max-width: 700px) {
+  [data-helm-layout]:has(> [data-helm-section="schematic"]) {
+    grid-template-areas: "title" "context" "schematic" "next" "recap" "evidence" "history";
+  }
+  [data-helm-section="schematic"] figure .helm-schematic-wide {
+    display: none;
+  }
+  [data-helm-section="schematic"] figure .helm-schematic-narrow {
+    display: block;
+    max-height: 24rem;
+  }
+}

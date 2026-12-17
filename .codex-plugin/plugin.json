@@ -1,0 +1,6 @@
+{
+  "name": "helm",
+  "version": "0.1.0",
+  "description": "Plan project work in Codex, report status from evidence, and continue from a dashboard or handoff.",
+  "skills": "./skills/"
+}

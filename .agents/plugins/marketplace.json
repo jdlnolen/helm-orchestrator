@@ -1,0 +1,20 @@
+{
+  "name": "jdlnolen-helm-public",
+  "interface": {
+    "displayName": "Helm"
+  },
+  "plugins": [
+    {
+      "name": "helm",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

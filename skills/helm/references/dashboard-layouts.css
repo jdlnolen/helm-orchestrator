@@ -1,0 +1,234 @@
+[data-helm-layout] {
+  --helm-page: #0d1722;
+  --helm-panel: #152331;
+  --helm-emphasis: #1a2c3d;
+  --helm-text: #edf5fb;
+  --helm-muted: #a9bfd1;
+  --helm-border: #344857;
+  --helm-accent: #a3e7d0;
+  --helm-hold: #523916;
+  --helm-hold-text: #ffe1a1;
+  --helm-radius: 12px;
+  --helm-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  --helm-areas: "title title" "context context" "next recap" "evidence history";
+
+  box-sizing: border-box;
+  display: grid;
+  align-content: start;
+  grid-template-columns: var(--helm-columns);
+  grid-template-areas: var(--helm-areas);
+  gap: 16px;
+  max-inline-size: 90rem;
+  margin-inline: auto;
+  padding: clamp(16px, 3vw, 40px);
+  background: var(--helm-page);
+  color: var(--helm-text);
+  color-scheme: dark;
+  font: 1rem/1.5 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+[data-helm-layout="brief"] {
+  --helm-page: #faf7ef;
+  --helm-panel: transparent;
+  --helm-emphasis: #f0ede3;
+  --helm-text: #252d26;
+  --helm-muted: #555e55;
+  --helm-border: #d4cfc2;
+  --helm-accent: #225a49;
+  --helm-hold: #f6e5bd;
+  --helm-hold-text: #653b06;
+  --helm-radius: 3px;
+  --helm-columns: minmax(0, 47rem);
+  --helm-areas: "title" "context" "next" "recap" "evidence" "history";
+  justify-content: center;
+  color-scheme: light;
+}
+
+[data-helm-layout="decision"] {
+  --helm-page: #fff8f3;
+  --helm-panel: #fffdfb;
+  --helm-emphasis: #fae5d9;
+  --helm-text: #382620;
+  --helm-muted: #6c4f43;
+  --helm-border: #e4c6b7;
+  --helm-accent: #8b3724;
+  --helm-hold: #f8dfab;
+  --helm-hold-text: #673a0e;
+  --helm-radius: 14px;
+  --helm-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  --helm-areas: "title title" "context context" "next recap" "next history" "evidence evidence";
+  color-scheme: light;
+}
+
+[data-helm-layout="evidence"] {
+  --helm-page: #f6f4fb;
+  --helm-panel: #fff;
+  --helm-emphasis: #eeebfa;
+  --helm-text: #27213c;
+  --helm-muted: #5c5274;
+  --helm-border: #d7cde9;
+  --helm-accent: #582a91;
+  --helm-hold: #f7e8bf;
+  --helm-hold-text: #5f420a;
+  --helm-radius: 8px;
+  --helm-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  --helm-areas: "title title" "context context" "next evidence" "recap evidence" "history evidence";
+  color-scheme: light;
+}
+
+[data-helm-layout="review"] {
+  --helm-page: #eff3f7;
+  --helm-panel: #fff;
+  --helm-emphasis: #e1eaf5;
+  --helm-text: #192c45;
+  --helm-muted: #4c5c72;
+  --helm-border: #c6d1e0;
+  --helm-accent: #154d88;
+  --helm-hold: #f9e8ba;
+  --helm-hold-text: #654105;
+  --helm-radius: 5px;
+  --helm-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  --helm-areas: "title title" "context context" "next next" "recap history" "evidence history";
+  color-scheme: light;
+}
+
+[data-helm-layout] > * {
+  min-inline-size: 0;
+  grid-column: 1 / -1;
+}
+
+[data-helm-layout] > [data-helm-section] {
+  box-sizing: border-box;
+  padding: clamp(14px, 2vw, 24px);
+  border: 1px solid var(--helm-border);
+  border-radius: var(--helm-radius);
+  background: var(--helm-panel);
+}
+
+[data-helm-layout] > [data-helm-section="title"] {
+  grid-area: title;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: clamp(1.75rem, 4vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+}
+
+[data-helm-layout] > [data-helm-section="context"] {
+  grid-area: context;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  background: var(--helm-emphasis);
+}
+
+[data-helm-layout] > [data-helm-section="next"] {
+  grid-area: next;
+  border-block-start: 3px solid var(--helm-accent);
+}
+
+[data-helm-layout] > [data-helm-section="recap"] { grid-area: recap; }
+[data-helm-layout] > [data-helm-section="evidence"] { grid-area: evidence; }
+[data-helm-layout] > [data-helm-section="history"] { grid-area: history; }
+
+[data-helm-layout] :where(h2, h3) {
+  margin: 0 0 0.45em;
+  line-height: 1.25;
+}
+
+[data-helm-layout] :where(p, ul, ol, dl) {
+  margin-block: 0.5em 0;
+}
+
+[data-helm-layout] :where(a) {
+  color: var(--helm-accent);
+  text-underline-offset: 0.17em;
+}
+
+[data-helm-layout] :where(time, small) { color: var(--helm-muted); }
+
+[data-helm-layout] :where(button[data-helm-copy]) {
+  min-block-size: 44px;
+  padding: 0.5em 0.85em;
+  border: 0;
+  border-radius: 5px;
+  background: var(--helm-accent);
+  color: var(--helm-page);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+[data-helm-layout] :focus-visible {
+  outline: 2px solid var(--helm-accent);
+  outline-offset: 3px;
+}
+
+[data-helm-layout] [data-helm-hold] {
+  display: inline-block;
+  padding: 0.15em 0.65em;
+  border-radius: 1em;
+  background: var(--helm-hold);
+  color: var(--helm-hold-text);
+  font-size: 0.8em;
+  font-weight: 700;
+}
+
+[data-helm-layout] :where(img, video) {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+[data-helm-layout="brief"] > [data-helm-section="title"],
+[data-helm-layout="brief"] [data-helm-section="next"] h2 {
+  font-family: Georgia, serif;
+  font-weight: 500;
+}
+
+[data-helm-layout="brief"] > [data-helm-section]:not([data-helm-section="title"], [data-helm-section="context"]) {
+  border-width: 0 0 1px;
+  border-radius: 0;
+  padding-inline: 0;
+}
+
+[data-helm-layout="decision"] > [data-helm-section="next"],
+[data-helm-layout="evidence"] > [data-helm-section="evidence"] {
+  background: var(--helm-emphasis);
+}
+
+[data-helm-layout="evidence"] > [data-helm-section="evidence"] {
+  border-block-start: 3px solid var(--helm-accent);
+}
+
+[data-helm-layout="review"] > [data-helm-section]:not([data-helm-section="title"]) {
+  padding: 14px;
+}
+
+[data-helm-layout="review"] [data-helm-section="history"] li {
+  border-block-start: 1px solid var(--helm-border);
+  padding-block: 0.4em;
+}
+
+@media (min-width: 701px) {
+  [data-helm-layout="review"] > [data-helm-section="next"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+    align-items: start;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 700px) {
+  [data-helm-layout] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "title" "context" "next" "recap" "evidence" "history";
+    gap: 12px;
+  }
+
+  [data-helm-layout] > [data-helm-section="context"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
