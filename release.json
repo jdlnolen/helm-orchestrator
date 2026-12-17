@@ -8,7 +8,7 @@
     },
     {
       "path": ".codex-plugin/plugin.json",
-      "sha256": "7eb31ec406e458be6c1766ba60b2a67ff3074dd713fe84a72d43091a933dc3cc",
+      "sha256": "d10310089fbde25f2d92ba2dc95389278a453de04fcb3d9a3a03bb9e431b1aec",
       "size": 187
     },
     {
@@ -28,13 +28,18 @@
     },
     {
       "path": "README.md",
-      "sha256": "ceb71db1f00ca09ef5f26dd7a21bbac59fecbbc3b5bd8a9c38c3d1fb211a3e42",
-      "size": 2802
+      "sha256": "944e451aab7ffb4c22b45cfd981ee2e75ddcc21c027daf79da932a659222e0dd",
+      "size": 10068
     },
     {
       "path": "examples/dashboard.html",
       "sha256": "3fcb79217cee613d2c5d5e9e05c605ff3748c590fccf2cb1895374383950b43d",
       "size": 4804
+    },
+    {
+      "path": "examples/dashboard.jpg",
+      "sha256": "0c0ea24f7a6c577a10a891fa277010aed7597441254569b063b1dd66e5f989bc",
+      "size": 106171
     },
     {
       "path": "examples/trail-notes.md",
@@ -43,7 +48,7 @@
     },
     {
       "path": "plugin.json",
-      "sha256": "d0e7940696b7c4382c4e1352d27171b96bf0c716574b1a57788d651200df9685",
+      "sha256": "d264af727d2600d645d3422aa426496d6ca300c523d8147ed9bb48d87e04057b",
       "size": 237
     },
     {
@@ -86,5 +91,5 @@
   "name": "helm",
   "repository": "jdlnolen/helm-orchestrator",
   "schema": 1,
-  "version": "0.1.2"
+  "version": "0.1.3"
 }
