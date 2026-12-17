@@ -2,7 +2,7 @@
 
 Plan project work in Codex, report status from evidence, and pick up a project from its latest checkpoint.
 
-> **New in 0.1.0**. Helm ships a Codex skill, a synthetic dashboard walkthrough, and optional integration guides.
+> **New in 0.1.1**. The install guide explains how to select Helm before sending a command.
 
 ## Install
 
@@ -13,7 +13,9 @@ codex plugin marketplace add jdlnolen/helm-orchestrator --ref main
 codex plugin add helm@jdlnolen-helm-public
 ```
 
-Start a new Codex session, select **Helm** in the skill picker, and send `$helm help`. Help, project status, and the demo work from local files. Package status and updates also use Python 3 and an authenticated GitHub CLI (`gh`).
+Start a new Codex session. Type `$` and select **Helm** from the skill picker, then add `help` after the selected mention and send. This guide writes the resulting command as `$helm help`. Codex may show the qualified skill name `helm:helm`. Select the picker entry for each Helm command so Codex attaches the skill.
+
+Help, project status, and the demo work from local files. Package status and updates also use Python 3 and an authenticated GitHub CLI (`gh`).
 
 ## Commands
 
@@ -31,7 +33,7 @@ For a real project, open its folder in Codex and send `$helm status`. Mention a 
 
 ## Walk through a sample project
 
-Send `$helm demo` or open [the dashboard HTML](examples/dashboard.html) from a local checkout. The fictional Trail Notes dashboard shows the verified three-note example, a pending empty-selection check, and a prompt you can copy. Use [the sample checkpoint](examples/trail-notes.md) to see what evidence supports the status summary.
+Select Helm and send `$helm demo`, or open [the dashboard HTML](examples/dashboard.html) from a local checkout. The fictional Trail Notes dashboard shows the verified three-note example, a pending empty-selection check, and a prompt you can copy. Use [the sample checkpoint](examples/trail-notes.md) to see what evidence supports the status summary.
 
 ## Updates
 
