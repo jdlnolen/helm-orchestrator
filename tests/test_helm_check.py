@@ -25,7 +25,8 @@ import helm_check as hc  # noqa: E402
 
 SHA_A = "a" * 40
 SHA_B = "b" * 40
-REF = ("gh", "api", "--method", "GET", f"repos/{hc.REPOSITORY}/git/ref/heads/{hc.BRANCH}")
+REF = ("gh", "api", "--hostname", "github.com", "--method", "GET",
+       f"repos/{hc.REPOSITORY}/git/ref/heads/{hc.BRANCH}")
 UPGRADE = hc.UPGRADE_ARGS
 ADD = hc.ADD_ARGS
 LIST = hc.LIST_ARGS
@@ -33,7 +34,8 @@ MARKETPLACES = ("codex", "plugin", "marketplace", "list", "--json")
 
 
 def release_cmd(sha):
-    return ("gh", "api", "--method", "GET", "-H", "Accept: application/vnd.github.raw+json",
+    return ("gh", "api", "--hostname", "github.com", "--method", "GET",
+            "-H", "Accept: application/vnd.github.raw+json",
             f"repos/{hc.REPOSITORY}/contents/{hc.RELEASE_FILE}?ref={sha}")
 
 
@@ -380,13 +382,18 @@ class UpdateTests(TempCase):
         self.installed = self.tmp / "cache" / "helm" / "0.3.0"
         shutil.copytree(self.upstream, self.installed)
 
+    def marketplace_head_cmd(self):
+        return ("git", "-C", str(self.tmp / "marketplace"), "symbolic-ref", "--quiet", "HEAD")
+
     def runner(self, overrides=None):
         responses = {
             REF: ref(SHA_A),
             release_cmd(SHA_A): ok(self.release_text),
-            MARKETPLACES: ok({"marketplaces": [{"name": hc.MARKETPLACE, "marketplaceSource": {
+            MARKETPLACES: ok({"marketplaces": [{"name": hc.MARKETPLACE,
+                "root": str(self.tmp / "marketplace"), "marketplaceSource": {
                 "sourceType": "git", "source": f"https://github.com/{hc.REPOSITORY}.git",
             }}]}),
+            self.marketplace_head_cmd(): ok(f"refs/heads/{hc.BRANCH}\n"),
             UPGRADE: ok({"marketplace": hc.MARKETPLACE}),
             ADD: ok({"pluginId": hc.PLUGIN_ID, "installedPath": str(self.installed)}),
             LIST: plugin_list(),
@@ -477,6 +484,16 @@ class UpdateTests(TempCase):
                 result, code = hc.run_update(self.local, runner)
                 self.assertEqual((result["outcome"], code), ("unknown", hc.EXIT_UNKNOWN))
                 self.assertEqual(result["unverified"]["kind"], "marketplace_source")
+                self.assertEqual(self.mutations(runner), [])
+                self.assertEqual(result["commands"], [])
+
+    def test_unverified_marketplace_branch_changes_nothing(self):
+        for head in (ok("refs/heads/preview\n"), fail("detached HEAD")):
+            with self.subTest(head=head):
+                runner = self.runner({self.marketplace_head_cmd(): head})
+                result, code = hc.run_update(self.local, runner)
+                self.assertEqual((result["outcome"], code), ("unknown", hc.EXIT_UNKNOWN))
+                self.assertEqual(result["unverified"]["kind"], "marketplace_branch")
                 self.assertEqual(self.mutations(runner), [])
                 self.assertEqual(result["commands"], [])
 

@@ -2,7 +2,7 @@
 
 Plan project work in Codex, report status from evidence, and pick up a project from its latest checkpoint.
 
-> **New in 0.1.1**. The install guide explains how to select Helm before sending a command.
+> **New in 0.1.2**. The updater checks that the marketplace is on the GitHub repository’s main branch before refreshing it.
 
 ## Install
 
@@ -37,6 +37,6 @@ Select Helm and send `$helm demo`, or open [the dashboard HTML](examples/dashboa
 
 ## Updates
 
-Send `$helm update` to refresh the registered GitHub marketplace and update the installed package. Helm checks the marketplace source before refresh and compares the installed files with a GitHub inventory pinned to a commit. Start a new session after an update, then send `$helm status package` to review the installed version and verification result.
+Send `$helm update` to refresh the registered GitHub marketplace and update the installed package. Helm checks the GitHub marketplace source and branch before refresh and compares the installed files with a GitHub inventory pinned to a commit. Start a new session after an update, then send `$helm status package` to review the installed version and verification result.
 
 See the [optional integration guides](INTEGRATION.md) for using Helm with tools you already have. See [LICENSE](LICENSE) for the MIT license.

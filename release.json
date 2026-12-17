@@ -8,7 +8,7 @@
     },
     {
       "path": ".codex-plugin/plugin.json",
-      "sha256": "94d0ffa8cca47133fe74570b3073c3bced779c363efd376c770c65e4f1f22eae",
+      "sha256": "7eb31ec406e458be6c1766ba60b2a67ff3074dd713fe84a72d43091a933dc3cc",
       "size": 187
     },
     {
@@ -28,8 +28,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "5c4d0033b8e94597411fe9829fe579548414bb977b82f89efcc92423e98e1cc4",
-      "size": 2750
+      "sha256": "ceb71db1f00ca09ef5f26dd7a21bbac59fecbbc3b5bd8a9c38c3d1fb211a3e42",
+      "size": 2802
     },
     {
       "path": "examples/dashboard.html",
@@ -43,7 +43,7 @@
     },
     {
       "path": "plugin.json",
-      "sha256": "f7874704ccb797cadf870d3db432e024c5e0d371885562fc1f1b9552bd7643b5",
+      "sha256": "d0e7940696b7c4382c4e1352d27171b96bf0c716574b1a57788d651200df9685",
       "size": 237
     },
     {
@@ -53,8 +53,8 @@
     },
     {
       "path": "scripts/helm_check.py",
-      "sha256": "2f4a349eae87325aeb632f083ae391493562715c200d5eb524ef05fdf628e895",
-      "size": 26844
+      "sha256": "6e4a8f25e5da28c871748647f1af0d961500a5c69fdb24b2d64fe40afdf9e46a",
+      "size": 27436
     },
     {
       "path": "skills/helm/SKILL.md",
@@ -78,13 +78,13 @@
     },
     {
       "path": "tests/test_helm_check.py",
-      "sha256": "9595eaa32f9366792cc19c3c537549b3b28e50dd0a3e75da87f2d7437cd44ca2",
-      "size": 25860
+      "sha256": "66b9e16065c51bd74a5ba20582d7fdae5e9fc1053f8753e5de8c10030584c9f9",
+      "size": 26810
     }
   ],
   "marketplace": "jdlnolen-helm-public",
   "name": "helm",
   "repository": "jdlnolen/helm-orchestrator",
   "schema": 1,
-  "version": "0.1.1"
+  "version": "0.1.2"
 }

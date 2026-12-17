@@ -33,7 +33,8 @@ PLUGIN = "helm"
 MARKETPLACE = "jdlnolen-helm-public"
 PLUGIN_ID = f"{PLUGIN}@{MARKETPLACE}"
 REPOSITORY = "jdlnolen/helm-orchestrator"
-MARKETPLACE_URL = f"https://github.com/{REPOSITORY}"
+GITHUB_HOST = "github.com"
+MARKETPLACE_URL = f"https://{GITHUB_HOST}/{REPOSITORY}"
 BRANCH = "main"
 RELEASE_FILE = "release.json"
 RELEASE_SCHEMA = 1
@@ -324,7 +325,8 @@ def assess_package(root, release: dict, local_release: dict | None):
 
 
 def fetch_head_sha(run) -> str:
-    args = ["gh", "api", "--method", "GET", f"repos/{REPOSITORY}/git/ref/heads/{BRANCH}"]
+    args = ["gh", "api", "--hostname", GITHUB_HOST, "--method", "GET",
+            f"repos/{REPOSITORY}/git/ref/heads/{BRANCH}"]
     code, out, err = run(args, QUERY_TIMEOUT)
     if code != 0:
         raise classify_failure("gh api", code, err)
@@ -340,7 +342,7 @@ def fetch_release(run, sha: str) -> dict:
     if not SHA_RE.fullmatch(sha):
         raise CheckError("malformed", "refusing to fetch release.json at a non-SHA revision")
     args = [
-        "gh", "api", "--method", "GET",
+        "gh", "api", "--hostname", GITHUB_HOST, "--method", "GET",
         "-H", "Accept: application/vnd.github.raw+json",
         f"repos/{REPOSITORY}/contents/{RELEASE_FILE}?ref={sha}",
     ]
@@ -364,15 +366,23 @@ def verify_marketplace_source(run) -> None:
     if not isinstance(entries, list):
         raise CheckError("malformed", "codex marketplace output has no marketplaces list")
 
-    sources = [
-        entry.get("marketplaceSource") for entry in entries
+    registered = [
+        entry for entry in entries
         if isinstance(entry, dict) and entry.get("name") == MARKETPLACE
     ]
-    if len(sources) == 1 and isinstance(sources[0], dict):
-        source = sources[0]
-        if source.get("sourceType") == "git" and source.get("source") in (MARKETPLACE_URL, f"{MARKETPLACE_URL}.git"):
-            return
-    raise CheckError("marketplace_source", f"Register {MARKETPLACE} from {MARKETPLACE_URL} before updating.")
+    entry = registered[0] if len(registered) == 1 else {}
+    source = entry.get("marketplaceSource")
+    if (not isinstance(source, dict)
+            or source.get("sourceType") != "git"
+            or source.get("source") not in (MARKETPLACE_URL, f"{MARKETPLACE_URL}.git")):
+        raise CheckError("marketplace_source", f"Register {MARKETPLACE} from {MARKETPLACE_URL} before updating.")
+
+    root = entry.get("root")
+    if not isinstance(root, str) or not os.path.isabs(root):
+        raise CheckError("marketplace_branch", "The marketplace snapshot path is unavailable.")
+    code, head, _ = run(["git", "-C", root, "symbolic-ref", "--quiet", "HEAD"], QUERY_TIMEOUT)
+    if code != 0 or head.strip() != f"refs/heads/{BRANCH}":
+        raise CheckError("marketplace_branch", f"Register {MARKETPLACE} with --ref {BRANCH} before updating.")
 
 
 def parse_plugin_list(data) -> dict:
@@ -546,7 +556,7 @@ def _update(root, run) -> tuple[dict, int]:
             output = _run_manager(run, args)
         installed = installed_path_from(output)
     except CheckError as exc:
-        return _stop(result, exc, "The plugin manager did not complete a verifiable install; run `$helm status`.")
+        return _stop(result, exc, "The plugin manager did not complete a verifiable install; run `$helm status package`.")
 
     result["installed_path"] = str(installed)
     result["installed_version"] = local_identity(installed)[0]
