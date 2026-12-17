@@ -2,9 +2,9 @@
 
 Helm is a project orchestration plugin for Codex. Open a project folder, tell Helm what you want to accomplish, and use it to plan the work, review the evidence, or resume from a checkpoint.
 
-> **New in 0.1.3**. See the Trail Notes dashboard, how a task moves through Helm, and which plugins and tools you can bring to a project.
+> **New in 0.1.4**. See the suggested model assignments for planning, review, implementation, and dashboard schematics.
 
-[Get started](#get-started) · [Commands](#commands) · [Sample dashboard](#sample-dashboard) · [How Helm works](#how-helm-works) · [Skills and plugins](#skills-and-plugins) · [Updates](#updates) · [Troubleshooting](#troubleshooting)
+[Get started](#get-started) · [Commands](#commands) · [Sample dashboard](#sample-dashboard) · [How Helm works](#how-helm-works) · [Model assignments](#model-assignments) · [Skills and plugins](#skills-and-plugins) · [Updates](#updates) · [Troubleshooting](#troubleshooting)
 
 ## Get started
 
@@ -96,6 +96,26 @@ sequenceDiagram
 ```
 
 See the [integration guide](INTEGRATION.md) for task-owned Claude Code sessions, local and hosted dashboards, and research sources.
+
+## Model assignments
+
+Use this allocation as a starting point in your project's `AGENTS.md`. Choose the exact model version and effort your client supports. Helm follows the model choices and fallback rules you set for the project or task.
+
+| Work | Model family | Effort |
+| --- | --- | --- |
+| Planning, orchestration, and final verification | Codex Sol | Extra High |
+| Independent code, plan, document, or evidence review | Codex Sol | Extra High |
+| Complex implementation | Claude Fable | Medium |
+| Complex implementation when a Fable limit is confirmed or the project authorizes fallback | Codex Astra | Medium |
+| Bug fixes and small changes | Claude Opus | High |
+| Small changes when an Opus limit is confirmed or the project authorizes fallback | Codex Sol | Extra High |
+| Dashboard schematic design | Codex Astra | Medium |
+
+Before handing work to another client, confirm the task's scope, what can be shared, which model and effort the host offers, and what the subscription covers. Set model and effort for the task when the client supports it. Record the requested model and the model that served when the client reports it. If you cannot verify usage or availability, report the gap. Use credits, another provider, or a different route only with your approval.
+
+For a worker handoff, give one worker ownership of the edits and verify its results from Codex. Use the [Claude Code integration guide](INTEGRATION.md#claude-code) for the scope and permissions.
+
+[Codex model and effort controls](https://learn.chatgpt.com/docs/models) · [Claude models](https://platform.claude.com/docs/en/about-claude/models/overview) · [Claude Code subscription access](https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-max-or-ultra-plan)
 
 ## Skills and plugins
 

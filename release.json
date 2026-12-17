@@ -8,7 +8,7 @@
     },
     {
       "path": ".codex-plugin/plugin.json",
-      "sha256": "d10310089fbde25f2d92ba2dc95389278a453de04fcb3d9a3a03bb9e431b1aec",
+      "sha256": "fe9a408bad721bdffb8fcf1e73f0de4294623e46dbfe4be528da024981e4c748",
       "size": 187
     },
     {
@@ -28,8 +28,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "944e451aab7ffb4c22b45cfd981ee2e75ddcc21c027daf79da932a659222e0dd",
-      "size": 10068
+      "sha256": "93fbec6bf11d76206a80352da6cadcea21ca7b668ee8c6c9b0ec15668f81e0fa",
+      "size": 11862
     },
     {
       "path": "examples/dashboard.html",
@@ -48,7 +48,7 @@
     },
     {
       "path": "plugin.json",
-      "sha256": "d264af727d2600d645d3422aa426496d6ca300c523d8147ed9bb48d87e04057b",
+      "sha256": "cc565e3dc264f78a3033a2ab9c36a24c980b6cf107bc5d7927d76c209b5a734e",
       "size": 237
     },
     {
@@ -91,5 +91,5 @@
   "name": "helm",
   "repository": "jdlnolen/helm-orchestrator",
   "schema": 1,
-  "version": "0.1.3"
+  "version": "0.1.4"
 }
