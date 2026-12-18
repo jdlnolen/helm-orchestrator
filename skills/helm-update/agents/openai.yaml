@@ -1,0 +1,4 @@
+interface:
+  display_name: "Helm Update"
+  short_description: "Turn verified workflow lessons into Helm updates"
+  default_prompt: "Use $helm-update to apply a reusable lesson from this Helm task, verify the release and report its installation status."

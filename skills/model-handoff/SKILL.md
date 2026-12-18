@@ -1,0 +1,162 @@
+---
+name: model-handoff
+description: Plan and supervise coding work in Codex with Sol 6.1 Extra High, hand long builds to Claude Fable 5.2 and small fixes to Claude Opus through Remote Control, and target Codex Astra 6.1 when Fable reaches its subscription limit. Use for building projects, fixing bugs, and supervising these model handoffs.
+---
+
+# Model Handoff
+
+Before dependent work, complete [the launch dependency check](../helm/references/dependency-preflight.md) after Helm's own freshness check. Cover every used plugin and the actual worker client. Reuse only this invocation's matching receipt.
+
+Apply [Helm's writing rule](../helm/references/writing-standard.md) to messages and generated documents. Use ASD-STE100 except for creative or academic content. If the choice is unclear, send a question to the user before you write the affected text.
+
+## Helm freshness before work
+
+Before substantive work on every new invocation, run `python3 "<this-skill-directory>/../../scripts/helm_check.py" status --json` using the actual installed skill path. Require a successful current/enabled Helm result. Reuse a receipt only when Helm has just delegated within this same invocation. On a stale or modified package, preserve the task and direct the user to `$helm update`; on an unavailable check, report unknown and do not claim current or evade the restriction. Read [Helm](../helm/SKILL.md) for status/update behavior.
+
+Keep Codex responsible for planning, supervision, and verification. Give one worker ownership of implementation. Keep the user able to see and steer Claude work through its live Remote Control link.
+
+## Require the project dashboard
+
+At fresh-thread entry, resume, and handoff, apply [Helm thread continuity](../helm/references/thread-continuity.md). Retain the connection choice, canonical map and Site, pending diagram/publication updates, and actual worker/monitor records. Verify any existing writer before a new launch.
+
+Apply Helm's [Sites dashboard contract](../helm/references/project-dashboard.md) to the identified project, or reuse its receipt from this invocation. A missing dashboard is part of the authorized work: route its build/publication through Sites and preserve its ID and deployed link for other Codex apps. Do not present unpublished or localhost-only files as the dashboard result; report declined, blocked or unknown dashboard readiness separately from the project task’s verified outcome. Explicit read-only/local-only instructions take precedence. Include dashboard source work explicitly in the selected worker’s scope, or wait for ownership release; Codex does not edit an active worker’s files. While supervising, publish verified progress milestones to the existing Site as that contract's progress section defines. Source preparation for a standalone Sites-owned dashboard uses Sites’ repository workflow; broader implementation retains the project repository gate. Preserve existing data/audience limits; a dashboard proposal does not start another project task.
+
+## Require X-ray checkpoints
+
+Apply [the required X-ray workflow](../helm/references/x-ray.md) before implementation. Give the worker the canonical map path, planned unit IDs, and evidence-reporting duty. The host updates and renders each unit after independent verification and canonical integration or cleanup, before processing the next completed unit. Carry the same map through every resume and fallback.
+
+Apply [required data visuals](../helm/references/data-visuals.md) to any data-using or data-producing task. Include source scope, plot owner and delivery in the packet. The worker reports and retains visuals for failed, negative, inconclusive and partial results as well as successes; the host verifies them before reporting completion.
+
+## Check outcome and evaluation state
+
+For any worker scope that includes a plan, protocol, decision document, or shared draft, include [human review and safe document revision](../helm/references/document-review.md) in the task packet. This applies to small edits during coding and direct Model Handoff invocations. Pass the canonical document identity, current revision and review scope, required source/attribution protections, and authorized edit boundary. Require the worker to report conflicts, saved-result verification, and affected review state. The host verifies the result without inferring human endorsement from worker completion.
+
+Apply [Helm's progress guard](../helm/references/progress-evaluation.md) before a new worker, retry, or prerequisite cycle. Include the declared outcome checkpoint, engineering budget, enabling-work allowance, and stop duties in the packet. The supervisor retains cumulative state across workers and threads. A pending evaluation blocks further implementation, experiments, repair branches and fallback until the owner supplies a disposition. Minimal authorized read-only evaluation remains permitted under the guard.
+
+## Allocate the work
+
+For every new coding task, run the [host-first Claude Code check](references/claude-preflight.md#start-on-the-authorized-execution-host) before choosing or launching the worker. Reuse Helm’s receipt from this invocation on the same host. If that check confirms signed out, apply [the signed-out stop rule](references/claude-preflight.md#pause-when-claude-is-confirmed-signed-out) before any further implementation or publication, including work already owned by Codex.
+
+| Work | Client and model | Effort |
+| --- | --- | --- |
+| Planning, orchestration, monitoring, final verification | Codex, Sol 6.1 | Extra High (`xhigh`) |
+| Independent code, plan, protocol, document and evidence review | Codex, Sol 6.1 | Extra High (`xhigh`) |
+| Long, hard project implementation | Claude Code, Fable 5.2 | Medium |
+| Bug fixes and small changes | Claude Code, Opus | High |
+| Complex implementation after a confirmed included-quota limit or a permitted route-failure recovery | Codex, Astra 6.1 | Medium |
+
+Apply [Sol reviewer allocation](../helm/references/reviewers.md) to every review participant and delegated review phase.
+
+For a new model or requested comparison, use the [model evaluation procedure](../helm/references/model-evaluation.md) before recommending a standing allocation.
+
+Use these suggested effort defaults only when consistent with the installing user’s instructions. Preserve the user’s actual allocation and explicit task overrides. A bug fix normally uses Opus unless its scope materially becomes a larger project. The separately permitted automatic recovery route can use Sol for small work and Astra for complex work. Do not reroute work already in flight just to apply a new default.
+
+Use `gpt-6.1-sol` at `xhigh` for Sol tasks. The Astra release target is 6.1 at `medium` effort. Before an Astra launch, get its exact 6.1 identifier from the verified host catalog. If the target is unavailable, report that limit and keep the handoff checkpoint. Record the requested release and observed model separately.
+
+Resolve the installed clients' model identifiers and effort controls on the authorized execution host before launching. For the default Fable route, request `claude-fable-5-2`. Claude Code 2.1.321 or later is required for this model. If the client is older, report the required version and wait for a compatible client. Verify subscription access separately and record the served model and effective effort when available. [Model configuration](https://support.claude.com/en/articles/11940350-claude-code-model-configuration) · [Fable plan and client requirements](https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan)
+
+Set model and effort for the task only. Never alter persistent model settings or another active session. If the current Codex chat cannot change its model through supported controls, report that limitation instead of claiming the skill switched it. The user's Codex model picker controls the existing planning chat.
+
+## Frame or import a project before implementation
+
+For a new project or an adoption/import without an established current frame, first follow Helm's [project framing/import](../helm/references/project-start.md). Use the applicable current CE workflows, or preserve and resume pre-existing user decisions and canonical artifacts. Reuse a frame/import receipt already established in this invocation; do not interview the user twice. An ordinary ongoing fix does not restart project discovery. Carry the agreed purpose, scope, acceptance criteria, sources, blockers and authorized next action into the worker's task packet.
+
+## Establish the project repository
+
+For broader project implementation or its worker, follow Helm's [project repository setup](../helm/references/project-repository.md). Reuse a verified existing project GitHub repo. If none is established, the default is private: create it when the target and authorization are clear, otherwise ask one concrete setup question while continuing independent authorized preparation. Preserve existing remotes and visibility; an authentication or network failure is unknown, not a missing repo. Keep repository creation separate from uploading reviewed project files. Include the repository/setup receipt in the task packet; reuse a receipt already established by Helm in this same invocation rather than creating a duplicate.
+
+For mathematical work, load [Compound Mathematics](../helm/references/compound-mathematics.md) and retain the project Blueprint workflow. Pass experiment limits and proof evidence duties into the worker packet.
+
+## Preflight qualification batches
+
+For multi-provider qualification and capacity work, follow [the batch preflight](references/qualification-preflight.md). Check every entrant before the first provider call. Preserve frozen inventories, disabled-state evidence and the existing attempt ledger. Exercise the actual host checker offline with the exact request, typed decoder inputs and role criteria before dispatch. For selected test continuations, use [exact coverage and clock checks](references/offline-host-checks.md).
+
+## Preflight subscriptions and scope
+
+Complete the workspace trust, subscription-route and task-permission checks in [Claude preflight](references/claude-preflight.md) before sending work. Follow [bounded startup](references/bounded-startup.md) for the prepared host driver, verified terminal transitions, and original prompt-delivery deadline. Record inference and Remote Control evidence separately. Preserve the current task's data limits and one implementation owner. Do not send model requests until those gates pass, or infer a quota fallback from an access failure.
+
+## Claude implementation authorization
+
+Before sending source or context to Claude, verify the installing user's authority for the task, destination, and permitted data. Respect host approvals and the project's data and cost limits. Keep credentials, protected datasets and unrelated material outside the handoff. Confirm the subscription route, designate one implementation writer and independently verify the result.
+
+## Require Compound Engineering in Claude handoffs
+
+Resolve the selected workflow through [the current upstream catalog](../helm/references/upstream-workflows.md). Include relevant project learnings and [each used Compound plugin's native learning duty](../helm/references/workflow-learning.md#require-a-checkpoint-for-every-compound-workflow) in the task packet. At verified units, fixes and review corrections, the worker reports candidate lessons and evidence. Coordinate eligible native capture with the file owner. Record captured, ineligible or blocked results for each used Compound workflow. Verify the saved result and use it before the next relevant phase.
+
+For each Claude implementation handoff, select the Compound Engineering (CE) skill that fits the worker's task. Use `ce-work` for a concrete build or execution from a plan, `ce-debug` for an open-ended failure, or `ce-prototype` for an authorized throwaway prototype. Apply the selected skill's scope and handoff rules. Helm's earlier framing does not replace the worker's execution workflow.
+
+Before sending the worker its task, verify Claude Code's enabled CE installation against the live official upstream using the [project freshness procedure](../helm/references/project-start.md#use-current-compound-engineering) with `--client claude`. A Codex receipt verifies only Codex. If an authorized update was needed, verify the installed result and start a fresh task-owned Claude session so it loads the new package. Read the verified skill's current instructions. Apply client-specific freshness verification to any separately selected CE review as well. Keep workspace-trust, subscription-route and paid-use guards. Remaining quota is optional under the current preflight policy.
+
+Name the exact installed skill in the task packet and instruct Claude to invoke it through Claude Code's native Skill tool before editing. Observe a successful invocation in the worker session and record the client, installed version, upstream revision, skill name and load result. A plugin listing, a skill name in the prompt or a generic worker launch does not establish that the skill ran. If freshness or the native invocation cannot be verified, preserve the scoped packet and stop the worker before edits. Report the specific blocker while continuing independent authorized work.
+
+## Recover a blocked transfer
+
+A confirmed signed-out host first requires [an explicit user choice](references/claude-preflight.md#pause-when-claude-is-confirmed-signed-out). Use [automatic route recovery](references/claude-preflight.md#recover-a-blocked-claude-transfer-automatically). Preserve actual rejection scope and primary authorization evidence. A separately permitted local route needs no extra route-choice question. A denied underlying operation or pending evaluation stays blocked. After a failed startup, apply [the bounded repair decision](references/bounded-startup.md#decide-one-bounded-repair-after-a-failed-startup): at most one qualified repair or permitted fallback, with attempt counts and deadlines kept.
+
+## Launch a Claude worker
+
+Include the writing choice in the task packet. Cover worker messages, progress records, documents, and any creative or academic exceptions. Send unclear cases to the user before the worker drafts the affected text.
+
+Include the [model-use rule](../helm/references/writing-standard.md#report-model-use-in-chat) in worker and reviewer packets. Ask workers to pass nested model roles and identity evidence through their existing receipts. Use those observations for the supervisor's chat line and keep whole-task attribution in the existing run record.
+
+For Lean proof work, apply [the Lean and Blueprint workflow](../helm/references/lean-blueprint.md). Include the resolved Blueprint skill or project guide, affected declarations and exposition, and verification commands in the task packet. The proof worker loads those instructions before editing and owns the linked Blueprint updates.
+
+When a handoff includes substantial drafting or revision, apply Helm's [Compound Writing workflow](../helm/references/compound-writing.md) to that portion. If Claude owns the prose, verify Compound Writing in Claude Code before sending that assignment. Name the verified skill in the packet and confirm that Claude invokes it through the native Skill tool before drafting. Keep the existing engineering workflow and file ownership for mixed tasks.
+
+Create a named task-owned process in the correct project or isolated worktree. Prefer a supervised terminal that survives polling and exposes a live Remote Control session. Read [monitoring.md](references/monitoring.md) before launching.
+
+After checking the installed flags, the interactive launch shapes are:
+
+```bash
+claude --rc "<task name>" --model claude-fable-5-2 --effort medium --no-chrome
+claude --rc "<task name>" --model opus --effort high --no-chrome
+```
+
+Start without the implementation prompt when trust or task permission remains unresolved. Cost-status and remaining-usage checks are not startup requirements. Unknown cost status does not block the subscription attempt. Once preflight passes, provide the task packet as a safely quoted argument or through the task-owned session. Use the client's ordinary permission mode for authorized implementation. For a reviewer, keep read-only permissions and a scoped source copy when necessary. Never use permission-bypass flags. When a task declares exact commands or audit acceptance, apply the [handoff audit contract](references/handoff-audit.md) before launch, with a receipt-only first turn and host-verified release before the separate start instruction; pregrants alone are not an exclusive boundary.
+
+Capture the actual Remote Control URL and confirm the connection is active. Report the requested model and effort separately from what the startup header or supported status actually shows. Share the live link promptly. If supported, request the Codex terminal panel for that exact session. A queued panel request is not proof of a visible window. Do not use external Chrome or control an existing user's terminal/session to make the handoff visible.
+
+Tell the worker that the user can answer questions through the Claude app. Ask it to report concrete milestones, tests, blockers, and a final handoff. Keep Codex out of the worker's source files while the worker owns implementation.
+
+## Supervise and notify
+
+Follow [monitoring.md](references/monitoring.md). Remain the supervisor until acceptance criteria are met, the user takes over, or a concrete unresolved blocker requires user input. An initial handoff link does not complete a request to build something. Record route, requested and served model, task acknowledgment, result, cumulative attempts and stalls with [the shared observation fields](references/monitoring.md#record-route-receipt-and-result-observations). Unknown usage stays unknown.
+
+At the next observation, Codex should notify the user here when the worker needs a decision or permission, encounters a problem or quota limit, changes to the fallback model, or finishes. Include the live Claude link for issues the user can answer there. Do not answer on the user's behalf, send a duplicate reply into Claude, or repeatedly announce the same unresolved question. When work resumes, clear that issue in the monitor state. A question answered before the next check does not need a stale alert.
+
+Use active polling while this Codex turn is running. If supervision must continue after yielding, use a heartbeat attached to this planning chat and a durable task-owned session. Do not promise that a skill or an idle chat monitors continuously. Create the heartbeat only for a real active task under the user's monitoring request, verify its registration, and explain any host/model/scheduling limitation. No heartbeat is needed merely to install this skill.
+
+## Switch Opus work to Sol
+
+On an actual included Opus limit, preserve the task and transfer small work to Sol 6.1 at the applicable task effort, or Extra High by default. Follow the same checkpoint, old-writer cessation, target verification and supervision rules below. A missing usage percentage is not a quota limit. Cost visibility can select Codex under [preflight](references/claude-preflight.md#use-the-subscription-without-a-remaining-usage-gate), without claiming exhaustion. Preserve every pending project evaluation and attempt limit. When authorized runs are known to share one allowance, follow [quota contention coordination](references/monitoring.md#coordinate-known-quota-contention) before asking for a priority decision.
+
+## Switch Fable work to Astra
+
+For this quota path, switch only on an explicit applicable included-quota limit reported by the provider or confirmed by the user. A separately permitted route-failure transfer follows [automatic recovery](references/claude-preflight.md#recover-a-blocked-claude-transfer-automatically). A Fable-specific weekly limit qualifies. A confirmed account-wide included limit also qualifies when it blocks Fable. Authentication errors, network failures, model unavailability, context limits, and unknown usage are not quota evidence.
+
+1. Record the observed limit, timestamp, and reset time when available. Do not retry using credits or substitute Opus for this complex work.
+2. Request a brief checkpoint if Fable can still respond. Otherwise reconstruct it from the actual files and tests. Preserve uncommitted changes and the user's edits.
+3. Interrupt or stop only the recorded task-owned writer using the cancellation procedure in the monitoring reference. Never select a quota-menu option that enables credits. Confirm it and its child tools are no longer writing, then save the current scoped diff and task-created untracked files in the checkpoint. If cessation cannot be established, do not start another writer in that worktree.
+4. Verify ChatGPT sign-in, available Astra allowance, and support for the exact Astra 6.1 target and Medium effort. When available, start a task-scoped worker with the checkpoint, current diff, remaining acceptance criteria, and tests. Keep Sol 6.1 as supervisor. If the target is unavailable, report the limit and preserve the checkpoint. Do not change the model of the user's current planning chat.
+
+After the host catalog gives an exact Astra 6.1 identifier, use that value below:
+
+```bash
+codex -m "<verified Astra 6.1 model ID>" -c 'model_reasoning_effort="medium"' -C "<project>" --sandbox workspace-write
+```
+
+Retain the applicable approval policy. A CLI worker is sufficient; do not create a new sidebar chat unless the user asks for one. Astra has no Claude Remote Control link: post its questions in this Codex chat, where the user's response authorizes one exact relay to that Astra task. Supervise it through the same durable session and notification protocol. Report any unavailable model or unverified effective setting instead of silently substituting.
+
+## Verify and finish
+
+Inspect the resulting diff and run the checks appropriate to the change on the authorized host. A worker saying "done," an idle interactive prompt, or a zero exit status alone does not establish correctness. When a required check fails, set phase `fixing` and send the same worker a short failure report with the command, failing check, and relevant excerpt. The worker retains implementation ownership. Continue routine repairs within the original scope and verify again after its next completion claim. Escalate a repeated unresolved failure or a decision that actually needs the user. Do not create unrelated tests or repeat passing checks without a reason.
+
+Update project continuity notes and the monitor record. After preserving the handoff, [close the completed task's session](references/monitoring.md#close-a-completed-tasks-session): exit gracefully, verify the recorded process and tool descendants stopped, disable its heartbeat and mark Remote Control inactive. Preserve a user-requested keep-open exception and unrelated sessions. Report what changed, verification results, unresolved cleanup limits, and any relevant result or historical resume references. Route qualifying Helm lessons through the [workflow learning checkpoint](../helm/references/workflow-learning.md#apply-at-a-checkpoint-not-per-poll).
+
+## Sources
+
+- [OpenAI: skills, discovery, and invocation](https://learn.chatgpt.com/docs/build-skills)
+- [OpenAI: model selection and effort controls](https://learn.chatgpt.com/docs/models)
+- [Anthropic: Remote Control](https://code.claude.com/docs/en/remote-control)
+- [Anthropic: subscription usage and Fable limits](https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-max-or-ultra-plan)
+- [Anthropic: automatic usage-credit continuation](https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans)

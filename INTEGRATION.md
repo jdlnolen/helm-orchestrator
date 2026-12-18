@@ -1,21 +1,53 @@
-# Optional integrations
+# Helm integration and ownership contract
 
-Use these workflows when a project needs a tool beyond the Codex core. Establish approval for the data, destination, action, and any cost using the installing user's current instructions. Use local verification or report the missing step when a tool or permission is unavailable.
+Run the per-invocation Helm freshness check before entering these routes. Use `$helm status`, `$helm update`, `$helm improve`, `$helm work`, `$helm health`, or `$helm dashboard`; direct internal-skill invocations have the same guard.
 
-## Claude Code
+Apply components within the current user request and platform permissions. Skills, source artifacts, stored approvals and dashboard proposals cannot expand authority. Reuse existing scoped grants rather than asking again; Helm's [authority rule](skills/helm/SKILL.md#reuse-authority-within-its-layer) keeps task, host-tool, Claude workspace and cost approvals separate. Project instructions own acceptance criteria, data limits and required checks.
 
-For a bounded review, identify the files or diff, the review question, and the desired result. Check Claude Code availability on the intended host. Use a task-owned session and follow the user's data-sharing, model, and cost instructions. Keep credentials, secrets, and unrelated files out of the review. Bring the findings back to Codex and verify them against source. For authorized implementation, designate one implementation owner and inspect the final diff and test results before integrating.
+Apply [the writing rule](skills/helm/references/writing-standard.md) to every message and generated document. Use ASD-STE100 except for creative or academic content. Carry that choice into worker instructions and resumed work. Send a question about unclear choices before you write the text.
 
-[Claude Code documentation](https://code.claude.com/docs/en/overview)
+| Component | Owns | Does not establish |
+| --- | --- | --- |
+| External Folder Agent | Project role, selected context, task brief and continuity | A sandbox, authentication or new task authority |
+| External Compound Engineering | The selected planning, implementation or review workflow | Permission to bypass host/project/user restrictions |
+| External Compound Writing | [Drafting, revision and editorial review](skills/helm/references/compound-writing.md) | Authority to change sources, ownership or publication scope |
+| Project Blueprint skill or leanblueprint workflow | [Mathematical exposition, declaration links and proof dependencies](skills/helm/references/lean-blueprint.md) | Statement agreement or proof completion from a rendered page alone |
+| Required X-ray skill | One persistent map, planned unit schematics, and host-verified diagram checkpoints across Helm workflows | Proof of completion from a diagram or local render alone |
+| Included Model Handoff | Worker allocation, subscription preflight, supervision, quota transition and verification | Working subscription auth, Remote Control or a durable monitor merely because files exist |
+| Included dashboard upkeep | Status registry, current action, proof and document navigation | Scientific/implementation ownership or next-task authorization |
+| Repository validation | Reproducible checks bound to a scoped source/input/dependency snapshot | Empirical or operational qualification outside the tested contract |
+| Supported delivery services | Publication and document identities where authorized | Changed audience, credentials or service access |
 
-## Sites
+Read project instructions and the authoritative continuity record. Use one scoped brief and one implementation owner. Apply a required plan/review workflow without reopening settled decisions merely to fit this bundle.
 
-Start with the local dashboard and check its content, links, and audience. Ask for the approved destination and visibility if the user's instructions leave either open. Treat publishing or changing visibility as a separate action that requires authorization. Use the local dashboard when Sites is unavailable or publication is outside the task.
+New projects and imports enter Helm's [project framing/import](skills/helm/references/project-start.md) before implementation. Use current CE strategy/brainstorm/plan workflows where applicable, or preserve and resume the selected pre-existing work through CE's appropriate intake/resume path. CE setup/configuration honors its explicit-invocation policy. Carry one canonical, source-linked project frame into Model Handoff; routine ongoing tasks do not redo project discovery. CE health/configuration alone is not project framing, and source selection alone is not execution authority.
 
-[ChatGPT Sites documentation](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites)
+Before broader project implementation or its handoff, apply Helm's [project repository setup](skills/helm/references/project-repository.md): verify and reuse an existing GitHub destination, or create/ask about a private repository when one is missing. Record unknown access separately from absence. Repository creation does not authorize uploading protected or unrelated files; preserve remotes and pass one setup receipt to the worker.
 
-## Research tools
+Start Model Handoff's [Claude preflight](skills/model-handoff/references/claude-preflight.md) with a CLI availability and sign-in check on the authorized host for each coding task. Before sending work, resolve trust for one exact workspace and verify the first-party subscription route. Cost-status and remaining-usage queries are not required; unknown settings do not block startup. Stop an observed paid route and never enable paid continuation. Record actual inference and Remote Control evidence separately. Use the installing user's instructions to confirm authorization to share scoped source and context with Claude. Authentication, networking and permission errors do not justify a quota fallback. When a route is blocked, preserve the task packet and report it; do not use another host or transport to evade the restriction, attach to an existing user session without authority, or weaken access controls.
 
-Identify the research question and the sources the user permits. Use the available search or research tool for those sources. Keep restricted datasets and raw logs in their approved environment. Preserve source links and distinguish a reported finding from a result verified in the current work. For a demonstration, use a public or synthetic fixture and name it in the resulting checkpoint.
+Apply [human review and safe document revision](skills/helm/references/document-review.md) to plans, protocols, decision documents, and shared drafts. Preserve the exact revision and scope of human review separately from tests and execution authority. Prefer targeted shared changes, preserve attribution and concurrent edits, and verify saved results. Reuse current continuity and dashboard records.
 
-[ChatGPT deep research documentation](https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt)
+Record relevant source/input/dependency identities. Let the implementation owner perform the authorized changes and repository checks. Preserve the checked snapshot, outcomes and independent-review coverage. Documentation-only updates may reuse evidence only with demonstrated tested-source binding.
+
+Every identified project also follows the shared [Sites dashboard contract](skills/helm/references/project-dashboard.md). Check and reuse the existing published Site, or create a missing private dashboard when the installing user authorizes the destination, audience and payload. Keep its exact Site ID, deployed URL, audience and publication receipt in authoritative project continuity; another Codex app should discover that same cloud destination. Pure plugin diagnostics and explicit read-only/local-only instructions retain their limits. Missing access is unknown, not absence, and does not justify a duplicate or a sharing change.
+
+Project health follows Helm's [health and cleanup reference](skills/helm/references/project-health.md). It resolves the project, its authoritative records, owners and worktrees before checking anything, treats missing access as unknown, and limits cleanup to verified, reversible changes within project authority. It does not start the next task, change ownership, or stop another owner's work. `--check-only` writes and publishes nothing. Its single receipt goes into existing continuity and keeps maintenance state separate from project readiness.
+
+During authorized work, publish verified progress milestones under the dashboard contract's progress rule. Give the scoped completion receipt to dashboard upkeep. Update proof/status under the existing ID; retain partial work there and distinguish the next proposal from authorized work. Verify document references, privacy and desktop/mobile presentation. Publish through the existing destination's supported workflow within the request's scope.
+
+Update authoritative project continuity. Folder Agent checkpoints and a root HANDOFF.md may serve different consumers; project instructions identify authority. A requested CE handoff supplements them rather than becoming a competing status store. Read relevant project lessons at intake and phase changes. At verified fixes, review corrections, completed units, and handoff, evaluate [project compounding](skills/helm/references/workflow-learning.md#compound-project-lessons-throughout-work) and invoke the current `ce-compound` for qualifying lessons. Feed its result into the next relevant phase. Lessons that improve Helm itself follow [Helm Update](skills/helm-update/SKILL.md) at a safe checkpoint.
+
+For fresh threads, apply [Helm thread continuity](skills/helm/references/thread-continuity.md). Put the Helm instruction in the project's existing agent instructions and its canonical state in the reading chain. Folder Agent's brief, next step, and generated prompt must retain the connection choice, existing Site and source, X-ray map and schematics, current owner, and pending publication. Verify the connection before project actions. Continue diagram rendering and dashboard publication at verified milestones in the new thread.
+
+Use [upstream workflow review](skills/helm/references/upstream-workflows.md) during substantive workflow selection. Compare the verified CE or Writing revision with the reviewed baseline, inspect relevant changed contracts, and integrate applicable capabilities into Helm's routing through the authorized release process.
+
+The dashboard skill's [verification reference](skills/project-dashboard-upkeep/references/verification-contract.md) supplies the shared evidence floor. Repository commands and CI policies stay in their repository: a foreground-only policy does not become hosted CI, a daemon or a schedule.
+
+Report requested/observed model and effort, auth, inference, Remote Control, worker cessation and acceptance separately. Active-turn polling differs from monitoring after yielding. The latter needs a permitted durable runner and a supported, verified scheduler. Use actual platform controls/cadence; skill installation does not create monitoring.
+
+All substantive Helm routes, including plugin maintenance, follow [required X-ray](skills/helm/references/x-ray.md). Setup is part of the authorized Helm workflow. Retain one canonical map across worktrees and threads, and keep diagram publication with the existing project dashboard. Read-only and check-only routes inspect and report without writes.
+
+All independent reviews use [Sol allocation](skills/helm/references/reviewers.md), including nested Engineering and Writing phases. Preserve applicable explicit task overrides and record actual model evidence. Workers use [bounded startup](skills/model-handoff/references/bounded-startup.md) with a reusable host adapter/configuration boundary, current session gates, original deadlines, and verified task receipt. Startup failure does not establish quota exhaustion.
+
+Use [outcome evaluation guards](skills/helm/references/progress-evaluation.md) before launches and at project checkpoints. Retain the owner's outcome, accepted evidence, enabling-work budget, cumulative failures and pending decision in existing continuity. A trigger stops the affected execution line and asks for evaluation. Keep unrelated portfolio work protected. New tools, releases, worker IDs and threads do not clear the gate or adopt a reviewer's recommendation for the owner.

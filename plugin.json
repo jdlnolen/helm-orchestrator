@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "helm",
-  "version": "0.1.3",
-  "description": "Plan project work in Codex, report status from evidence, and continue from a dashboard or handoff."
+  "version": "0.2.0",
+  "description": "Plan, route and supervise project work, require X-ray maps, keep dashboards and proof current, and verify Helm freshness before every use."
 }

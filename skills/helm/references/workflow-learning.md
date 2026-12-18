@@ -1,0 +1,73 @@
+# Improve Helm from observed work
+
+## Maintenance authorization
+
+Use the installing user’s applicable instructions to verify authority for each proposed change, repository write and installation. A project learning or suggested improvement is not itself permission to publish or modify a package.
+
+## Learn from an owner correction
+
+When the owner asks for Self Improve, Teach Your Agent, or a review of a correction, use the installed Self Improve skill when available. Suggest it when an important correction recurs or the owner must guide the same work through several revisions. Keep a single correction with the current task when it has no durable lesson.
+
+Read the original output, the owner's actual words, and the current rule. Identify the cause and describe the expected behavior in terms that can be checked. If a rule already covers the case, consider a regression case or a clearer trigger. Propose at most one instruction change. Give its exact wording, its destination, and the check that would show it works. Keep private details in the original evidence and use a synthetic case for a reusable check.
+
+For a proposed model allocation or routing change, use the [model evaluation procedure](model-evaluation.md) before recommending the new default. A missed instruction can yield an evaluation case. An unclear check can yield a proposed rubric change. A routine weekly comparison can report either candidate without saving a standing preference.
+
+Ask the owner to confirm exact text and scope before Self Improve saves a rule, updates a setting, or adds a memory. The request to evaluate a model or reflect on a correction does not confirm a rule. Once confirmed, apply the change to the most specific applicable workflow through its owning maintenance route. Repeat the paired check where applicable and record the evidence. Keep technical compounding in its existing workflow. If the skill is unavailable, use this local review and proposal procedure. If the original correction is unavailable, ask for the relevant output and feedback.
+
+## Compound project lessons throughout work
+
+At task intake, resume, and the start of a substantial new phase, read the relevant existing lessons, checks, and standards before choosing the approach. Resolve CE's artifact root from its current instructions and project configuration, and inspect relevant existing learnings there. Carry the applicable paths into worker packets.
+
+Capture a candidate in the existing task record when a failed approach, debugging result, review correction, or user correction changes an assumption. Evaluate it after the fix and its verification, after an implementation unit or review cycle, and before handoff. In a long task, perform that evaluation before the next substantial phase. A pending investigation keeps its evidence and next check in task continuity.
+
+When verified evidence meets the current `ce-compound` eligibility rules, invoke that skill in the client that owns the learning. Run the required client-specific CE freshness check and read the actual skill and its required references. Follow its solved-and-verified requirement, durable-learning test, form selection, and one-learning-per-run rule. Use the cheapest durable form it selects, then read and apply the result in the next relevant phase. Honor its refresh route when existing learning needs an audit.
+
+Record the resulting artifact or the skill's skip reason in existing continuity. If the current checks or documentation already preserve the reasoning, retain the reference. When nothing qualifies, continue the task without creating a learning artifact.
+
+For delegated implementation, include this checkpoint duty in the worker packet. The worker reports candidate lessons and evidence at verified milestones. The supervisor coordinates capture with the current file owner, verifies the result, and passes the updated context into subsequent work. Preserve a pending capture when an active writer or unresolved verification prevents it.
+
+For writing-specific learning, use the current Compound Writing `cw-save` when the user asks to retain a preference or editorial lesson, and follow its confirmation and destination rules. Reuse the governing voice, style, audience, or workflow file. A writing correction stays within its supported scope.
+
+## Require a checkpoint for every Compound workflow
+
+At intake, identify each Compound plugin used by the task, including nested worker workflows. At verified milestones, review corrections and handoff, evaluate each plugin's native compounding procedure. Do not limit this duty to Engineering. Pass the required procedure and evidence into worker packets.
+
+| Used plugin | Native compounding step |
+| --- | --- |
+| Compound Engineering | Evaluate the current `ce-compound` eligibility rules. Invoke capture or refresh when those rules apply. |
+| Compound Writing | Use current `cw-save` for a confirmed writing preference, editorial lesson or reusable workflow improvement under its invocation rules. |
+| Compound Mathematics | Run its preserve-completed-work procedure. Retain reviewed lemmas, counterexamples, failed routes and techniques with exact assumptions and check evidence. |
+| Another Compound plugin | Read its actual native learning/capture procedure and use it when eligible. Do not invent a command. |
+
+If a future Compound plugin provides no native capture procedure, record that fact. Use the existing project learning process when applicable. Do not invent a plugin command or claim that its native capture ran.
+
+Evaluate and save applicable confirmed lessons within the project scope authorized by the installing user. It does not confirm an inferred preference. Preserve Writing's confirmation rule for an inference. Preserve each plugin's evidence, destination and approval requirements.
+
+Record one outcome for each used Compound workflow: **recorded**, **not eligible**, or **blocked**. For recorded work, name the native procedure, artifact or changed test, evidence and next use. For ineligible work, give a short reason or an existing rule that already retains it. For blocked capture, retain the missing proof, authority or destination and the next step.
+
+Unsolved work can retain a candidate in task notes. It must not become a verified theorem or general rule. Save learning in the owning project or approved source repository. Never write it into installed caches or unauthorized global memory. Reuse existing records and avoid duplicate captures across plugins. The next phase must read the applicable recorded lesson before repeating the work.
+
+## Keep only evidence-backed, reusable lessons
+
+Retain a candidate lesson only when all of these hold:
+
+- It was observed in actual Helm work: a misleading check, a lost or truncated result, an unnecessary or missing approval, a user correction, or a workaround that was correctly refused. Name the evidence.
+- It applies beyond one project, host or session.
+- Current Helm text does not cover it, or that text proved wrong or incomplete.
+- It can be stated as a concrete rule that keeps existing authentication, trust, privacy, ownership and cost safeguards.
+
+Do not add speculative rules, a host-specific workaround stated as universal, hard-coded versions, quotas, reset times or page counts, or a second copy of an existing instruction. Describe the pattern, not the data: no credentials, private code, raw terminal logs, private task content or personal identifiers.
+
+## Apply at a checkpoint, not per poll
+
+For a lesson that improves Helm across projects, invoke [Helm Update](../../helm-update/SKILL.md) at a natural checkpoint during an authorized Helm turn. Pass the current Helm freshness receipt, the sanitized observation and its source. A project learning already captured through `ce-compound` needs only a source reference and the reusable Helm implication. A nested skill passes its checkpoint result back to the caller so the same lesson is handled once.
+
+Keep the improvement separate from the project. Wait for a checkpoint where the relevant files are free of an active writer and the improvement can proceed without delaying the project. Routine polling, status, check-only invocations and inactive monitors do not start a release. Coalesce related observations into one change.
+
+## Keep blocked improvements pending
+
+If the change cannot be completed (missing authority, unknown freshness, another owner holds Helm, an offline or no-publication hold, or failed validation), keep the lesson pending. Record it with its evidence and blocker in the existing continuity record and report it. Do not patch cached files, write it to global or client memory, or act as though it were already in force.
+
+Before another repair or helper layer, apply [the outcome evaluation guard](progress-evaluation.md). Keep compounding proportional to verified reasoning that is not already held in tests or maintained instructions. Capturing a lesson does not itself resolve a stalled project or clear an evaluation hold.
+
+At a repeated failure, apply the [repair-ticket loop](error-tickets.md). Retain its signature and issue link in existing continuity. A filed ticket does not clear an evaluation hold.

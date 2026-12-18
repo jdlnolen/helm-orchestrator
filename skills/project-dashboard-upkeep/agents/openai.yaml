@@ -1,0 +1,4 @@
+interface:
+  display_name: "Project Dashboard Upkeep"
+  short_description: "Keep project status, next actions and proof aligned"
+  default_prompt: "Use $project-dashboard-upkeep to refresh this project dashboard from verified completion evidence, preserving its task IDs, next proposal and private document links."

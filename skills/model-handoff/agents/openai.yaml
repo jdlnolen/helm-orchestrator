@@ -1,0 +1,4 @@
+interface:
+  display_name: "Model Handoff"
+  short_description: "Plan in Sol 6.1, build with Fable 5.2, Opus, or Astra 6.1"
+  default_prompt: "Use $model-handoff to plan this task in Codex and hand implementation to the appropriate subscription model."
