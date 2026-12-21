@@ -2,7 +2,7 @@
 
 Run this intake when Helm starts a substantively new project, or the user imports/adopts existing project work. Also run it when `$helm work` receives a new project without an established frame. Reuse an applicable receipt from this invocation. An ordinary follow-up, bounded fix, or maintenance task in an already framed project does not restart project discovery.
 
-A bounded fix or maintenance task in an existing project with a clear objective, scope and verification criteria already has sufficient framing, including its first Helm invocation. Missing CE strategy/plan files alone do not turn it into a project import or require product discovery. Use the ordinary Opus route unless the user requests adoption/import or the scope actually becomes a new project.
+A bounded fix or maintenance task in an existing project with a clear objective, scope and verification criteria already has sufficient framing, including its first Helm invocation. Missing CE strategy/plan files alone do not turn it into a project import or require product discovery. Use the ordinary Opus 5.6 route at High effort unless the user requests adoption/import or the scope actually becomes a new project.
 
 ## Orient and choose the route
 

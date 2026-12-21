@@ -1,6 +1,6 @@
 ---
 name: model-handoff
-description: Plan and supervise coding work in Codex with Sol 6.1 Extra High, hand long builds to Claude Fable 5.2 and small fixes to Claude Opus through Remote Control, and target Codex Astra 6.1 when Fable reaches its subscription limit. Use for building projects, fixing bugs, and supervising these model handoffs.
+description: Plan and supervise coding work in Codex with Sol 6.1 Extra High, hand long builds to Claude Fable 5.2 and small fixes to Claude Opus 5.6 at High effort through Remote Control, and target Codex Astra 6.1 when Fable reaches its subscription limit. Use for building projects, fixing bugs, and supervising these model handoffs.
 ---
 
 # Model Handoff
@@ -42,18 +42,20 @@ For every new coding task, run the [host-first Claude Code check](references/cla
 | Planning, orchestration, monitoring, final verification | Codex, Sol 6.1 | Extra High (`xhigh`) |
 | Independent code, plan, protocol, document and evidence review | Codex, Sol 6.1 | Extra High (`xhigh`) |
 | Long, hard project implementation | Claude Code, Fable 5.2 | Medium |
-| Bug fixes and small changes | Claude Code, Opus | High |
+| Bug fixes and small changes | Claude Code, Opus 5.6 | High (`high`) |
 | Complex implementation after a confirmed included-quota limit or a permitted route-failure recovery | Codex, Astra 6.1 | Medium |
 
 Apply [Sol reviewer allocation](../helm/references/reviewers.md) to every review participant and delegated review phase.
 
 For a new model or requested comparison, use the [model evaluation procedure](../helm/references/model-evaluation.md) before recommending a standing allocation.
 
-Use these suggested effort defaults only when consistent with the installing user’s instructions. Preserve the user’s actual allocation and explicit task overrides. A bug fix normally uses Opus unless its scope materially becomes a larger project. The separately permitted automatic recovery route can use Sol for small work and Astra for complex work. Do not reroute work already in flight just to apply a new default.
+Use these suggested effort defaults only when consistent with the installing user’s instructions. Preserve the user’s actual allocation and explicit task overrides. A bug fix normally uses Opus 5.6 at High effort unless its scope materially becomes a larger project. The separately permitted automatic recovery route can use Sol for small work and Astra for complex work. Do not reroute work already in flight just to apply a new default.
 
 Use `gpt-6.1-sol` at `xhigh` for Sol tasks. The Astra release target is 6.1 at `medium` effort. Before an Astra launch, get its exact 6.1 identifier from the verified host catalog. If the target is unavailable, report that limit and keep the handoff checkpoint. Record the requested release and observed model separately.
 
 Resolve the installed clients' model identifiers and effort controls on the authorized execution host before launching. For the default Fable route, request `claude-fable-5-2`. Claude Code 2.1.321 or later is required for this model. If the client is older, report the required version and wait for a compatible client. Verify subscription access separately and record the served model and effective effort when available. [Model configuration](https://support.claude.com/en/articles/11940350-claude-code-model-configuration) · [Fable plan and client requirements](https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan)
+
+For the default Opus route, request `claude-opus-5-6` at `high` effort after verifying the exact identifier and supported controls on the active host. If the target is unavailable, follow the permitted route-failure recovery rule or retain the handoff checkpoint and report the blocker. Verify subscription access separately. Record the served model and effective effort when available.
 
 Set model and effort for the task only. Never alter persistent model settings or another active session. If the current Codex chat cannot change its model through supported controls, report that limitation instead of claiming the skill switched it. The user's Codex model picker controls the existing planning chat.
 
@@ -109,7 +111,7 @@ After checking the installed flags, the interactive launch shapes are:
 
 ```bash
 claude --rc "<task name>" --model claude-fable-5-2 --effort medium --no-chrome
-claude --rc "<task name>" --model opus --effort high --no-chrome
+claude --rc "<task name>" --model claude-opus-5-6 --effort high --no-chrome
 ```
 
 Start without the implementation prompt when trust or task permission remains unresolved. Cost-status and remaining-usage checks are not startup requirements. Unknown cost status does not block the subscription attempt. Once preflight passes, provide the task packet as a safely quoted argument or through the task-owned session. Use the client's ordinary permission mode for authorized implementation. For a reviewer, keep read-only permissions and a scoped source copy when necessary. Never use permission-bypass flags. When a task declares exact commands or audit acceptance, apply the [handoff audit contract](references/handoff-audit.md) before launch, with a receipt-only first turn and host-verified release before the separate start instruction; pregrants alone are not an exclusive boundary.

@@ -2,7 +2,7 @@
 
 Helm helps you start or resume a project in Codex. Give it a goal or a task. It helps you choose a workflow, supervise the work, and record the result and next step on the project dashboard.
 
-> **New in 0.2.0**. Full Helm project orchestration, supervised model handoffs, dashboard upkeep, maintenance, research and writing workflows are available in this edition.
+> **New in 0.2.1**. Helm targets Claude Opus 5.6 at High effort for new bug fixes and small changes. No setup change is required.
 
 [Get started](#get-started) · [Choose a command](#choose-a-command) · [Sample dashboard](#sample-dashboard) · [How Helm works](#how-helm-works) · [Skills and plugins](#skills-and-plugins) · [Troubleshooting](#troubleshooting) · [Workflow reference](#workflow-reference) · [Model assignments](#model-assignments)
 
@@ -264,12 +264,12 @@ Use these suggested defaults as a starting point in your project instructions. T
 | Planning, orchestration, monitoring and final verification | Codex Sol 6.1 | Extra High |
 | Independent code, plan, protocol, document and evidence review | Codex Sol 6.1 | Extra High |
 | Complex implementation | Claude Fable 5.2 | Medium |
-| Bug fixes and small changes | Claude Opus, with the release resolved on the host | High |
+| Bug fixes and small changes | Claude Opus 5.6 | High |
 | Complex implementation after a confirmed Fable quota limit or a permitted route failure | Codex Astra 6.1 | Medium |
 | Small fixes after a confirmed Opus quota limit or a permitted route failure | Codex Sol 6.1 | Extra High by default |
 | Project schematic design for dashboards | Codex Astra, with the release resolved on the host | Medium |
 
-Helm requests `gpt-6.1-sol` for Sol and `claude-fable-5-2` for Fable. Before an Astra implementation fallback, Helm verifies that the host offers the 6.1 target. If that target is unavailable, Helm reports the blocker and keeps the handoff pending. For schematic design, Helm checks which Astra release the host supports. Helm records the requested model. It records the served model when verification is available. [Model allocation](skills/model-handoff/SKILL.md#allocate-the-work) · [Project schematic rules](skills/helm/references/project-dashboard.md#put-the-project-schematic-below-the-goal-and-current-state)
+Helm requests `gpt-6.1-sol` for Sol, `claude-fable-5-2` for Fable, and `claude-opus-5-6` for Opus. Verify availability and effort controls on the active host before each launch. Before an Astra implementation fallback, Helm verifies that the host offers the 6.1 target. If that target is unavailable, Helm reports the blocker and keeps the handoff pending. For schematic design, Helm checks which Astra release the host supports. Helm records the requested model. It records the served model when verification is available. [Model allocation](skills/model-handoff/SKILL.md#allocate-the-work) · [Project schematic rules](skills/helm/references/project-dashboard.md#put-the-project-schematic-below-the-goal-and-current-state)
 
 Use [model evaluation](skills/helm/references/model-evaluation.md) to compare a new release with its predecessor and the current assignment on included subscription usage. An authorized release watch reports comparisons for the owner’s decision. For repeated corrections or a request to reflect, [Self Improve](skills/helm/references/workflow-learning.md#learn-from-an-owner-correction) proposes a small change for owner confirmation.
 

@@ -12,7 +12,7 @@ If Sol 6.1 or its required controls are unavailable, preserve the review packet 
 
 An explicit user request for Fable, Astra, or another named reviewer is a review-only override. It does not select an implementation fallback, release data, or widen task authority.
 
-This rule assigns review work. Fable retains complex implementation, Opus retains small repairs, and Astra retains its confirmed Fable-quota fallback condition under [Model Handoff](../../model-handoff/SKILL.md#allocate-the-work).
+This rule assigns review work. Fable retains complex implementation, Opus 5.6 retains small repairs at High effort, and Astra retains its confirmed Fable-quota fallback condition under [Model Handoff](../../model-handoff/SKILL.md#allocate-the-work).
 
 ## Show independent reviews side by side
 
