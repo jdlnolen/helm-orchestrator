@@ -2,7 +2,7 @@
 
 Helm helps you start or resume a project in Codex. Give it a goal or a task. It helps you choose a workflow, supervise the work, and record the result and next step on the project dashboard.
 
-> **New in 0.2.1**. Helm targets Claude Opus 5.6 at High effort for new bug fixes and small changes. No setup change is required.
+> **New in 0.2.2**. Helm requires independent Astra and Fable security reviews for all code changes, with Sol verification before completion or release.
 
 [Get started](#get-started) · [Choose a command](#choose-a-command) · [Sample dashboard](#sample-dashboard) · [How Helm works](#how-helm-works) · [Skills and plugins](#skills-and-plugins) · [Troubleshooting](#troubleshooting) · [Workflow reference](#workflow-reference) · [Model assignments](#model-assignments)
 
@@ -306,6 +306,8 @@ For plans, protocols, decision documents, and shared drafts, Helm records human 
 Before a shared revision, Helm reads the current source and preserves human edits and authorship information. It prefers targeted suggestions, keeps the same document link, checks conflicts, and reads the saved result. A proposed change stays distinct from an accepted change. These rules use existing services and records. [Human review and document revisions](skills/helm/references/document-review.md)
 
 ### Use Sol reviewers
+
+Every code build and change requires independent security reviews by Astra and Fable on the same pinned candidate, with Sol verification before completion or release. High and critical findings block release until corrected. Record both reviews and the gate in the dashboard and X-ray. [Mandatory code security sweep](skills/helm/references/security-sweep.md)
 
 Helm assigns independent reviewers to Sol 6.1 at Extra High by default. This includes reviews inside Engineering and Writing workflows. Separate contexts and reviewer lenses provide independent perspectives. An applicable explicit task or reviewer override retains its stated scope, including a user-selected lower effort. A request for named Fable or Astra reviewers overrides this default for that review. [Reviewer allocation](skills/helm/references/reviewers.md)
 

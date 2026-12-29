@@ -1,5 +1,7 @@
 # Use Sol for reviewers
 
+For mandatory code security sweeps, apply [the Astra and Fable exception](security-sweep.md). Sol supervises and verifies the gate.
+
 The suggested Helm reviewer allocation is Sol, subject to the installing user’s model instructions. Apply this to code, plans, protocols, documents, evidence, and completion reviews. It includes independent reviewers, native subagents, and review phases inside Compound Engineering or Compound Writing.
 
 Use the verified Sol 6.1 identifier, `gpt-6.1-sol`, at Extra High (`xhigh`) by default. A later explicit task- or reviewer-specific model or effort instruction takes precedence within its scope. Preserve an active task's user-selected lower-effort override, including its reviewers when that override governs the task. Keep the current planning chat's settings. An effort change does not authorize a different model family.

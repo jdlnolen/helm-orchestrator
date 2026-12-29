@@ -67,6 +67,10 @@ For a failed Claude transfer, apply [automatic route recovery](../model-handoff/
 
 For every new coding task routed through Helm, run the [host-first Claude Code check](../model-handoff/references/claude-preflight.md#start-on-the-authorized-execution-host) before choosing the worker, even when Codex will own the task. Use the same check for direct Claude availability or sign-in diagnostics. Pass the receipt to Model Handoff when delegating within this invocation. On confirmed signed out, follow [the explicit user-choice stop](../model-handoff/references/claude-preflight.md#pause-when-claude-is-confirmed-signed-out) before further implementation or publication. Automatic route recovery does not clear this gate.
 
+## Require a code security sweep
+
+Apply [the mandatory security sweep](references/security-sweep.md) to every code build and change, including native and delegated implementation and Helm maintenance. Require independent Astra and Fable reviews and Sol verification before completion or release.
+
 ## Use Sol reviewers
 
 Apply [the reviewer allocation](references/reviewers.md) to every Helm review, including nested Engineering and Writing workflows. Use Sol 6.1 at Extra High by default, preserve an applicable explicit task or reviewer override, and record requested versus observed identity. Pass this rule to workers and reviewer orchestration.
