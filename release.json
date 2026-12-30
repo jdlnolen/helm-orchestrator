@@ -33,8 +33,8 @@
     },
     {
       "path": "PLUGIN.md",
-      "sha256": "6322b5533cedfc531be5c0d63ff6867499062c9c640882344833d37e65cbc2d7",
-      "size": 3267
+      "sha256": "d4971e6c4e0676b48c63be430cc0dc15648c7049ecf89be897d780b45e9a2563",
+      "size": 3388
     },
     {
       "path": "README.md",
@@ -103,8 +103,8 @@
     },
     {
       "path": "skills/helm-update/SKILL.md",
-      "sha256": "4133d29a776285772936938013b2564708b757184d973e90376d157eef751d0c",
-      "size": 5894
+      "sha256": "3b5a372988b989fafd17ab79499bc11e25abd1de802dd7b44680f84cd008506f",
+      "size": 6086
     },
     {
       "path": "skills/helm-update/agents/openai.yaml",
@@ -113,8 +113,8 @@
     },
     {
       "path": "skills/helm/SKILL.md",
-      "sha256": "1f41c8ffc3f04d8d96709e5a0b8eaf9a37ce4ec64ae6e2a8a7a881c1473e4806",
-      "size": 20864
+      "sha256": "93cdf7319c3991babf0244c4312db35da7ee269a9355ad38c3b0c31d38b678a8",
+      "size": 21402
     },
     {
       "path": "skills/helm/agents/openai.yaml",
@@ -153,8 +153,8 @@
     },
     {
       "path": "skills/helm/references/dependency-preflight.md",
-      "sha256": "b6aae1034ccf5657edb857dc06f38ef2d3f0b634c0f5f5762c3b65107b6e3da7",
-      "size": 5397
+      "sha256": "56bef0c533dfcff8f6affa2f7e41cbbadb6e826be57460a193ce8d13b1e6504f",
+      "size": 5645
     },
     {
       "path": "skills/helm/references/document-review.md",
@@ -218,8 +218,8 @@
     },
     {
       "path": "skills/helm/references/security-sweep.md",
-      "sha256": "11564a988e4553769a006c508323dbf61ef51e5cb011baa859743b7ba536d64b",
-      "size": 17190
+      "sha256": "b56594e64387c2fa1d457b38d6c8ac5812a9f765c047818a74f16ff3897a9134",
+      "size": 17425
     },
     {
       "path": "skills/helm/references/terminal-approvals.md",
@@ -253,8 +253,8 @@
     },
     {
       "path": "skills/model-handoff/SKILL.md",
-      "sha256": "650d7d20b74f168850f14dd1c54fe19c3b35308709a4d68277d99d526eb20793",
-      "size": 24952
+      "sha256": "0efb4eab1a1bb2a8a7e040c390207b16b618306f9997b1d71a5ec7064233e918",
+      "size": 27199
     },
     {
       "path": "skills/model-handoff/agents/openai.yaml",
@@ -293,8 +293,8 @@
     },
     {
       "path": "skills/project-dashboard-upkeep/SKILL.md",
-      "sha256": "4a0207390ac0d28770db74830b4ba59df6e1749c4d53b67d0846a555986c242a",
-      "size": 13151
+      "sha256": "d29f447e6a04764330015506b13c2996b0323fb3a0e4f86ac20e75c405e2362c",
+      "size": 13343
     },
     {
       "path": "skills/project-dashboard-upkeep/agents/openai.yaml",

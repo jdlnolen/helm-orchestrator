@@ -5,6 +5,8 @@ description: Apply evidence-backed lessons to the Helm plugin at checkpoints in 
 
 # Helm Update
 
+Honor explicit no-network or local-only limits that exclude network access before any live freshness or dependency check. Use local evidence and retain externally unverified dependent gates.
+
 Before dependent work, complete [the launch dependency check](../helm/references/dependency-preflight.md) after Helm's own freshness check. Cover every used plugin and the actual worker client. Reuse only this invocation's matching receipt.
 
 Use [Helm's writing rule](../helm/references/writing-standard.md) for messages, workflow text, and release notes. Send a question about unclear creative or academic exceptions before you write the text.

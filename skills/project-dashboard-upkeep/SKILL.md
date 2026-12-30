@@ -5,6 +5,8 @@ description: Ensure a project has a published Sites dashboard, then maintain its
 
 # Project Dashboard Upkeep
 
+Honor explicit no-network or local-only limits that exclude network access before any live freshness or dependency check. Use local evidence and retain externally unverified dependent gates.
+
 Before dependent work, complete [the launch dependency check](../helm/references/dependency-preflight.md) after Helm's own freshness check. Cover every used plugin and the actual worker client. Reuse only this invocation's matching receipt.
 
 Apply [Helm's writing rule](../helm/references/writing-standard.md) to status text, task instructions, progress records, and chat messages. Preserve the style of linked creative and academic content. Send a question about unclear choices before you write the text.

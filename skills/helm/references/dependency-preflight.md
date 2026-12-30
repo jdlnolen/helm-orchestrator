@@ -1,6 +1,6 @@
 # Check the plugins Helm uses
 
-Do this check on every Helm invocation, after Helm's own freshness check and before dependent work. It includes direct skill entry points. Helm's status helper checks Helm only. Its success does not verify another plugin.
+Respect an explicit no-network or local-only boundary that excludes network access before running any live checks. Use installed metadata and cached evidence in that case, report externally unverified state, and preserve dependent gates. Otherwise do this check on every Helm invocation, after Helm's own freshness check and before dependent work. It includes direct skill entry points. Helm's status helper checks Helm only. Its success does not verify another plugin.
 
 ## Resolve the dependency set
 
