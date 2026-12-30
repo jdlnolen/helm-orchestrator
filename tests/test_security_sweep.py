@@ -74,7 +74,7 @@ class SecuritySweepTest(unittest.TestCase):
         guidance = self.record['plugins']['security_guidance']
         guidance.update(actions=['edit', 'stop'], status='completed')
         self.assertIn('security_guidance: missing applicable hook reports', self.verify(self.record, 'a' * 64, ['edit', 'stop']))
-        guidance['hooks'] = {action: {'status': 'completed', 'receipt': action + '-receipt'} for action in ['edit', 'stop']}
+        guidance['hooks'] = {action: {'status': 'completed', 'receipt': action + '-receipt', 'snapshot': 'a' * 64, 'revision': 'd' * 40, 'covers_all_actions': True} for action in ['edit', 'stop']}
         self.assertEqual(self.verify(self.record, 'a' * 64, ['edit', 'stop']), [])
 
     def test_blocks_duplicate_provider_receipt_and_unverified_preflight(self):

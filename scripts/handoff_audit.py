@@ -182,7 +182,8 @@ def decision(policy, event):
         roots = [Path(x) for x in policy["read_roots"]]
         if path not in files and not any(path.is_relative_to(x) for x in roots):
             return "read_outside_scope"
-        return None
+        if path == task.resolve():
+            return None
     if not read_ok or not ack:
         return "ack_required_after_task_read"
     if not _release_valid(policy, receipt):
@@ -191,6 +192,8 @@ def decision(policy, event):
         claim = _dispatch_identity(policy, **policy["dispatch"])
         if not all(_dispatch_matches(policy, phase, claim) for phase in ("receipt", "start")):
             return "work_dispatch_required"
+    if name == "Read":
+        return None
     if name == "Skill":
         if data.get("skill") not in policy["skills"] or data.get("args") != policy["skill_args"]:
             return "skill_outside_scope"

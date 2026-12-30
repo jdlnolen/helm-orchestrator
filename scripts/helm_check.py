@@ -15,7 +15,10 @@ Exit codes: 0 ready/updated, 1 error/failed, 2 outdated, 3 unknown,
 4 modified/mismatch, 5 not installed or disabled.
 """
 
-from __future__ import annotations
+import sys
+
+if __name__ == "__main__" and not sys.flags.isolated:
+    raise SystemExit("Run Helm freshness checks with python3 -I -B.")
 
 import argparse
 import hashlib
@@ -24,7 +27,6 @@ import os
 import re
 import stat
 import subprocess
-import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -224,7 +226,7 @@ def hash_file(path) -> tuple[int, str]:
     return size, digest.hexdigest()
 
 
-def scan_package(root) -> tuple[dict[str, Path], list[str]]:
+def scan_package(root, *, installed=False) -> tuple[dict[str, Path], list[str]]:
     """Map package-relative paths to regular files; list symlinks and other non-regular entries."""
     root = Path(root)
     files: dict[str, Path] = {}
@@ -233,22 +235,26 @@ def scan_package(root) -> tuple[dict[str, Path], list[str]]:
         rel_dir = Path(current).relative_to(root).parts
         kept = []
         for name in sorted(dirnames):
-            if name in IGNORED_DIRS:
-                continue
-            if os.path.islink(os.path.join(current, name)):
+            full = os.path.join(current, name)
+            if os.path.islink(full):
                 unsupported.append("/".join(rel_dir + (name,)))
-            else:
-                kept.append(name)
+                continue
+            if (not installed and name in IGNORED_DIRS) or (installed and not rel_dir and name == ".git"):
+                continue
+            kept.append(name)
         dirnames[:] = kept
         for name in filenames:
             parts = rel_dir + (name,)
-            if is_ignored(parts):
-                continue
             full = os.path.join(current, name)
-            if stat.S_ISREG(os.lstat(full).st_mode):
-                files["/".join(parts)] = Path(full)
-            else:
+            if not stat.S_ISREG(os.lstat(full).st_mode):
                 unsupported.append("/".join(parts))
+                continue
+            if installed:
+                if parts in ((RELEASE_FILE,), (".codex-marketplace-install.json",)):
+                    continue
+            elif is_ignored(parts):
+                continue
+            files["/".join(parts)] = Path(full)
     return files, sorted(unsupported)
 
 
@@ -256,7 +262,7 @@ def compare_package(root, expected: dict[str, tuple[int, str]]) -> dict[str, lis
     """Compare package bytes with a validated inventory."""
     root = Path(root)
     real_root = os.path.realpath(root)
-    present, unsupported = scan_package(root)
+    present, unsupported = scan_package(root, installed=True)
     missing, changed = [], []
     for rel, recorded in sorted(expected.items()):
         target = root.joinpath(*rel.split("/"))

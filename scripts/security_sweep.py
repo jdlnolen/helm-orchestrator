@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 """Check the consistency of host-verified security sweep receipts."""
+import sys
+
+if __name__ == "__main__" and not sys.flags.isolated:
+    raise SystemExit("Run the security receipt checker with python3 -I -B.")
+
 import argparse
 import hashlib
 import json
@@ -51,10 +56,16 @@ def plugin_errors(plugins, snapshot, target, scope, claude_actions, used_receipt
             if not isinstance(hooks, dict) or set(hooks) != set(claude_actions):
                 problems.append('security_guidance: missing applicable hook reports')
             elif any(not isinstance(hook, dict) or hook.get('status') != 'completed'
-                     or not isinstance(hook.get('receipt'), str) or not hook['receipt'].strip()
+                     or hook.get('snapshot') != snapshot or hook.get('revision') != entry.get('revision')
+                     or hook.get('covers_all_actions') is not True
+                     or not isinstance(hook.get('receipt'), str) or not hook['receipt'].strip() or hook['receipt'] != hook['receipt'].strip()
                      for hook in hooks.values()):
                 problems.append('security_guidance: incomplete hook report')
+            else:
+                receipts.extend(hook['receipt'].casefold() for hook in hooks.values())
         problems.extend(finding_errors(role, entry.get('findings')))
+    if 'edit' in claude_actions and 'stop' not in claude_actions:
+        problems.append('security_guidance: edited candidate requires completed Stop review')
     if len(set(receipts)) != len(receipts):
         problems.append('distinct provider evidence receipts required')
     return problems
@@ -99,7 +110,7 @@ def errors(record, expected_snapshot, target, scope, claude_actions):
             or not isinstance(sol.get('receipt'), str) or not sol['receipt'].strip()
             or sol['receipt'].casefold() in receipts):
         problems.append('Sol verification required')
-    if not isinstance(target, str) or not re.fullmatch(r'(?:[0-9a-f]{40}|[0-9a-f]{64})', target) or not scope:
+    if not isinstance(target, str) or not re.fullmatch(r'(?:[0-9a-f]{40}|[0-9a-f]{64})', target) or not isinstance(scope, str) or not scope.strip() or scope != scope.strip():
         problems.append('independently pinned scan target and scope required')
     if isinstance(sol, dict) and isinstance(sol.get('receipt'), str):
         receipts.append(sol['receipt'].strip().casefold())

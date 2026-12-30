@@ -21,7 +21,7 @@ Compare snapshot call IDs with the frozen call roster before accepting either sn
 Compare the **approved frozen snapshot**, not a newly accepted baseline, with the complete current batch snapshot:
 
 ```bash
-python3 <helm-root>/scripts/qualification_preflight.py expected.json observed.json
+python3 -I -B <helm-root>/scripts/qualification_preflight.py expected.json observed.json
 ```
 
 Exit 0 means these snapshots match. It grants no task, spend, model, tool or dispatch authority. Exit 1 blocks dispatch. Save the result under a new, immutable attempt record. Retain both snapshots and their digests. Do not overwrite a prior record or print raw private evidence into a public ticket.

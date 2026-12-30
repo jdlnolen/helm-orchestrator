@@ -2,7 +2,7 @@
 
 Helm helps you start or resume a project in Codex. Give it a goal or a task. It helps you choose a workflow, supervise the work, and record the result and next step on the project dashboard.
 
-> **New in 0.2.3**. Helm adds Daybreak scans and Claude Security Guidance to the independent Astra and Fable security reviews. Sol verifies all required evidence before completion or release.
+> **New in 0.2.3**. Helm adds Daybreak scans and Claude Security Guidance to the independent Astra and Fable security reviews. Sol verifies all required evidence before completion or release. Installed-package verification rejects unexpected executable artifacts, and handoff receipt turns restrict reads to the pinned task.
 
 [Get started](#get-started) · [Choose a command](#choose-a-command) · [Sample dashboard](#sample-dashboard) · [How Helm works](#how-helm-works) · [Skills and plugins](#skills-and-plugins) · [Troubleshooting](#troubleshooting) · [Workflow reference](#workflow-reference) · [Model assignments](#model-assignments)
 

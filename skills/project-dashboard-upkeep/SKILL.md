@@ -11,7 +11,7 @@ Apply [Helm's writing rule](../helm/references/writing-standard.md) to status te
 
 ## Helm freshness before work
 
-Before substantive work on every new invocation, run `python3 "<this-skill-directory>/../../scripts/helm_check.py" status --json` using the actual installed skill path. Require a successful current/enabled Helm result. Reuse a receipt only when Helm has just delegated within this same invocation. On a stale or modified package, preserve the task and direct the user to `$helm update`; on an unavailable check, report unknown and do not claim current or evade the restriction. Read [Helm](../helm/SKILL.md) for status/update behavior.
+Before substantive work on every new invocation, run `python3 -I -B "<this-skill-directory>/../../scripts/helm_check.py" status --json` using the actual installed skill path. Require a successful current/enabled Helm result. Reuse a receipt only when Helm has just delegated within this same invocation. On a stale or modified package, preserve the task and direct the user to `$helm update`; on an unavailable check, report unknown and do not claim current or evade the restriction. Read [Helm](../helm/SKILL.md) for status/update behavior.
 
 Keep the dashboard a truthful, usable view of the project. Done means its registry, displayed status, copied instruction, proof and document references agree; required checks and publication have receipts, and verification limits are explicit.
 

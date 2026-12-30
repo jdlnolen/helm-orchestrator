@@ -22,7 +22,7 @@ For a connection-only request, make this and any required dependency checks noni
 Resolve this skill's actual installed directory from its supplied path. Before substantive work, run the bundled helper by absolute path:
 
 ```bash
-python3 "<this-skill-directory>/../../scripts/helm_check.py" status --json
+python3 -I -B "<this-skill-directory>/../../scripts/helm_check.py" status --json
 ```
 
 Do this for every new invocation, including later turns in the same chat. A check from an earlier invocation is not current evidence. The helper uses existing GitHub authentication to pin `jdlnolen/helm-orchestrator` main to a commit and compare actual local package files with that revision's release inventory. It separately inspects Codex installation/enabled state. Do not use only version labels or a cached success.

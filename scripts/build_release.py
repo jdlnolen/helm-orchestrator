@@ -6,17 +6,37 @@ size and SHA-256 of every regular package file, excluding itself and ignored
 runtime files. Output is deterministic: sorted paths and keys, no timestamps.
 """
 
-from __future__ import annotations
+import sys
+
+if __name__ == "__main__" and not sys.flags.isolated:
+    raise SystemExit("Run Helm release generation with python3 -I -B.")
 
 import argparse
 import json
-import sys
+import os
+import stat
+import tempfile
+import types
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-import helm_check as hc  # noqa: E402
+# Resolve the single trusted sibling explicitly; do not expose the package directory
+# to standard-library imports.
+if __name__ == "__main__":
+    source_path = Path(__file__).resolve().with_name("helm_check.py")
+    # The checkout is authorized source. Load its actual bytes, never a .pyc cache.
+    if source_path.is_symlink():
+        raise SystemExit("Release helper must be a regular source file.")
+    fd = os.open(source_path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    with os.fdopen(fd, "rb") as handle:
+        if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
+            raise SystemExit("Release helper must be a regular source file.")
+        source = handle.read()
+    hc = types.ModuleType("helm_check")
+    hc.__file__ = str(source_path)
+    exec(compile(source, str(source_path), "exec"), hc.__dict__)
+else:
+    import helm_check as hc
 
 
 class ReleaseError(Exception):
@@ -99,8 +119,17 @@ def main(argv=None) -> int:
             return 1
         print(f"{hc.RELEASE_FILE} is current: {summary}")
         return 0
-    with open(target, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(text)
+    # Replace the directory entry atomically. Never open an existing target for writing.
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n",
+                                         dir=root, prefix=".release-", delete=False) as handle:
+            temporary = Path(handle.name)
+            handle.write(text)
+        os.replace(temporary, target)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
     print(f"wrote {hc.RELEASE_FILE}: {summary}")
     return 0
 

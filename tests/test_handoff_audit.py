@@ -27,6 +27,14 @@ class AuditTests(unittest.TestCase):
         return dict(session_id='owned', cwd=str(self.root), transcript_path=self.policy['transcript'],
                     hook_event_name='PreToolUse', tool_name=tool, tool_input=data or {'command':self.policy['commands'][0]})
 
+    def test_receipt_turn_denies_later_context_read(self):
+        context = self.root / "context.md"
+        context.write_text("synthetic context")
+        self.policy["read_files"].append(str(context))
+        self.assertEqual(a.decision(self.policy, self.event("Read", {"file_path": str(context)})),
+                         "ack_required_after_task_read")
+        self.assertIsNone(a.decision(self.policy, self.event("Read", {"file_path": self.policy["task"]})))
+
     def rows(self, ack=True, skill=True, read_error=False, role='assistant', session='owned', completed=True):
         def row(t, content): return dict(type=t, sessionId=session, message=dict(model='fable',content=content))
         result=[row('assistant',[dict(type='tool_use',id='read',name='Read',input={'file_path':self.policy['task']})]),

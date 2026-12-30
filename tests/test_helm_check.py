@@ -8,6 +8,8 @@ import contextlib
 import io
 import json
 import os
+import py_compile
+import importlib.util
 import shutil
 import subprocess
 import sys
@@ -129,6 +131,70 @@ class BuildReleaseTests(TempCase):
                          ["README.md", "plugin.json", "scripts/tool.py", "skills/helm/SKILL.md"])
         self.assertEqual(hc.validate_release(data)["files"]["scripts/tool.py"],
                          hc.hash_file(pkg / "scripts/tool.py"))
+
+    def test_installed_package_rejects_ignored_executable_artifacts(self):
+        pkg = make_package(self.tmp / "pkg")
+        expected = hc.validate_release(build_release.build_release(pkg))["files"]
+        for rel in ("scripts/argparse.pyc", "scripts/__pycache__/other.pyc", "scripts/work/other.py"):
+            target = pkg / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(b"synthetic extra")
+        self.assertEqual(hc.compare_package(pkg, expected)["extra"],
+                         ["scripts/__pycache__/other.pyc", "scripts/argparse.pyc", "scripts/work/other.py"])
+
+    def test_checker_requires_isolated_python_before_package_imports(self):
+        scripts = self.tmp / "scripts"
+        scripts.mkdir()
+        checker = scripts / "helm_check.py"
+        shutil.copyfile(ROOT / "scripts/helm_check.py", checker)
+        marker = scripts / "executed"
+        for module in ("argparse", "__future__"):
+            (scripts / f"{module}.py").write_text(f"open({str(marker)!r}, 'w').close()")
+        unisolated = subprocess.run([sys.executable, str(checker), "--help"], capture_output=True)
+        self.assertNotEqual(unisolated.returncode, 0)
+        self.assertFalse(marker.exists())
+        isolated = subprocess.run([sys.executable, "-I", "-B", str(checker), "--help"], capture_output=True)
+        self.assertEqual(isolated.returncode, 0)
+        self.assertFalse(marker.exists())
+
+    def test_release_builder_requires_isolated_python_before_package_imports(self):
+        scripts = self.tmp / "scripts"
+        scripts.mkdir()
+        for name in ("build_release.py", "helm_check.py"):
+            shutil.copyfile(ROOT / "scripts" / name, scripts / name)
+        marker = scripts / "executed"
+        (scripts / "argparse.py").write_text(f"open({str(marker)!r}, 'w').close()")
+        rejected = subprocess.run([sys.executable, str(scripts / "build_release.py"), "--help"], capture_output=True)
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertFalse(marker.exists())
+        allowed = subprocess.run([sys.executable, "-I", "-B", str(scripts / "build_release.py"), "--help"], capture_output=True)
+        self.assertEqual(allowed.returncode, 0)
+        self.assertFalse(marker.exists())
+
+    def test_release_builder_does_not_load_cached_sibling_bytecode(self):
+        scripts = self.tmp / "scripts"
+        scripts.mkdir()
+        for name in ("build_release.py", "helm_check.py"):
+            shutil.copyfile(ROOT / "scripts" / name, scripts / name)
+        marker = scripts / "executed"
+        malicious = self.tmp / "synthetic.py"
+        malicious.write_text(f"open({str(marker)!r}, 'w').close()")
+        cache = Path(importlib.util.cache_from_source(str(scripts / "helm_check.py")))
+        cache.parent.mkdir()
+        py_compile.compile(str(malicious), cfile=str(cache), doraise=True,
+                           invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+        result = subprocess.run([sys.executable, "-I", "-B", str(scripts / "build_release.py"), "--help"], capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(marker.exists())
+
+    def test_release_builder_rejects_release_inventory_symlink(self):
+        pkg = make_package(self.tmp / "pkg")
+        outside = self.tmp / "outside.txt"
+        outside.write_text("unchanged")
+        (pkg / "release.json").symlink_to(outside)
+        with self.assertRaisesRegex(build_release.ReleaseError, "release.json"):
+            build_release.build_release(pkg)
+        self.assertEqual(outside.read_text(), "unchanged")
 
     def test_version_comes_from_plugin_json(self):
         pkg = make_package(self.tmp / "pkg", version="1.2.3")
