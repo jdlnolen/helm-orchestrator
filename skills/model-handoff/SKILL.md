@@ -151,7 +151,7 @@ Retain the applicable approval policy. A CLI worker is sufficient; do not create
 
 ## Verify and finish
 
-Before a code change can reach completion or release, apply [the mandatory security sweep](../helm/references/security-sweep.md) to the host-verified candidate. Require both independent reviews even for a small fix or a Codex fallback. Invalidate the gate after a code change and stop on missing receipts or unresolved release blockers.
+Close verified internal implementation units and worker sessions without a new full security sweep. Keep the final gate pending after code changes and retain applicable native Security Guidance evidence. Before final end-user acceptance testing, external delivery, production deployment, or release publication or installation, apply [the mandatory security sweep](../helm/references/security-sweep.md) to the frozen host-verified candidate. Require both independent reviews at that gate and stop final delivery on missing receipts or unresolved release blockers.
 
 Inspect the resulting diff and run the checks appropriate to the change on the authorized host. A worker saying "done," an idle interactive prompt, or a zero exit status alone does not establish correctness. When a required check fails, set phase `fixing` and send the same worker a short failure report with the command, failing check, and relevant excerpt. The worker retains implementation ownership. Continue routine repairs within the original scope and verify again after its next completion claim. Escalate a repeated unresolved failure or a decision that actually needs the user. Do not create unrelated tests or repeat passing checks without a reason.
 

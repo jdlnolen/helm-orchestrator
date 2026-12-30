@@ -2,7 +2,7 @@
 
 Helm helps you start or resume a project in Codex. Give it a goal or a task. It helps you choose a workflow, supervise the work, and record the result and next step on the project dashboard.
 
-> **New in 0.2.4**. Native review preflight separates usage, client access, model selection, request decisions, and route-specific capability evidence. It preserves safety decisions and avoids unrelated sign-in prompts.
+> **New in 0.2.5**. The full code security sweep runs at the final end-user test or production gate. Internal development and integration checks can proceed between sweeps.
 
 [Get started](#get-started) · [Choose a command](#choose-a-command) · [Sample dashboard](#sample-dashboard) · [How Helm works](#how-helm-works) · [Skills and plugins](#skills-and-plugins) · [Troubleshooting](#troubleshooting) · [Workflow reference](#workflow-reference) · [Model assignments](#model-assignments)
 
@@ -307,7 +307,7 @@ Before a shared revision, Helm reads the current source and preserves human edit
 
 ### Use Sol reviewers
 
-Every code build and change requires independent security reviews by Astra and Fable on the same pinned candidate, with Sol verification before completion or release. Run Daybreak on the exact code candidate. Check Security Guidance on Claude Code before any Claude edits and retain its applicable hook results. High and critical findings block release until corrected. Record both reviews, plugin checks, and the gate in the dashboard and X-ray. [Mandatory code security sweep](skills/helm/references/security-sweep.md)
+Run the full code security sweep just before final end-user acceptance testing, external delivery, production deployment, or release publication or installation. Daybreak scans the exact final candidate, Astra and Fable review it independently, and Sol verifies the gate. Internal builds, fixes, integration, and developer tests can proceed with the gate pending. Keep native Security Guidance hooks active and retain their applicable evidence. High and critical findings block final delivery until corrected. Record the gate state on the dashboard and X-ray. [Mandatory code security sweep](skills/helm/references/security-sweep.md)
 
 Helm assigns independent reviewers to Sol 6.1 at Extra High by default. This includes reviews inside Engineering and Writing workflows. Separate contexts and reviewer lenses provide independent perspectives. An applicable explicit task or reviewer override retains its stated scope, including a user-selected lower effort. A request for named Fable or Astra reviewers overrides this default for that review. [Reviewer allocation](skills/helm/references/reviewers.md)
 

@@ -1,6 +1,6 @@
 # Use Sol for reviewers
 
-For mandatory code security sweeps, apply [the Astra and Fable exception](security-sweep.md). Sol supervises and verifies the gate.
+At the final mandatory code security gate, apply [the Astra and Fable exception](security-sweep.md). Sol supervises and verifies the gate.
 
 The suggested Helm reviewer allocation is Sol, subject to the installing user’s model instructions. Apply this to code, plans, protocols, documents, evidence, and completion reviews. It includes independent reviewers, native subagents, and review phases inside Compound Engineering or Compound Writing.
 
