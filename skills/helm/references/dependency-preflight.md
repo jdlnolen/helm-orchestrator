@@ -19,6 +19,7 @@ Use actual client registration and enabled-state metadata. Prefer a scoped marke
 | Compound Mathematics | Follow [the mathematics check](compound-mathematics.md). |
 | Folder Agent | Use its installed `check-latest` and its declared integrity limits. |
 | X-ray and project-local skills | Resolve their documented source, revision and selected files. Record an unversioned local source explicitly. |
+| Daybreak and Claude Security Guidance | For code work, use the provider-managed Daybreak contract and the actual Claude Code plugin inventory, official marketplace revision and hook contract. See [the security sweep](security-sweep.md#use-both-security-plugins). |
 | Sites and other managed packages | Read the active host-supplied contract and supported provider metadata. Record provider-managed freshness when upstream comparison is not exposed. |
 | Any other selected dependency | Load its actual freshness procedure, official metadata and selected contract before use. |
 

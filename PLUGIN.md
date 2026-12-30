@@ -1,6 +1,6 @@
 # Helm installation and maintenance
 
-Plugin: `helm@jdlnolen-helm-public`. Canonical repository: `jdlnolen/helm-orchestrator`. Version: 0.2.2.
+Plugin: `helm@jdlnolen-helm-public`. Canonical repository: `jdlnolen/helm-orchestrator`. Version: 0.2.3.
 
 The [onboarding guide](README.md) ships with the package and is available from `$helm help`. All active skills check freshness before work. The check is per invocation, not an idle background service. The supported package manager installs releases when the user requests an update or when an authorized Helm Update workflow has verified its published change. Every identified project also checks for a cloud-hosted Sites dashboard and creates/publishes one when missing when the installing user has authorized the destination, audience and payload; explicitly read-only/local-only requests and pure plugin diagnostics retain their limits. Reuse its stable Site ID and deployed URL across Codex apps. `$helm health --check-only` is diagnostic only and does not create or publish a dashboard.
 

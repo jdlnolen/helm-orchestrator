@@ -8,7 +8,7 @@
     },
     {
       "path": ".codex-plugin/plugin.json",
-      "sha256": "5b3aef348577101c9dd74674c324666079c8dca5d507cbd18e2942262fd7acb2",
+      "sha256": "241b9988053dc160db434198f2c2afe62eede667c6a8180a335177ee4c378cbf",
       "size": 227
     },
     {
@@ -33,13 +33,13 @@
     },
     {
       "path": "PLUGIN.md",
-      "sha256": "cea2d58a6bd599f6f7fc657a79668e2d4c2be2ce888dfcea5c95a1e0df57cd54",
+      "sha256": "f8fc42d39b628305b943ffe2d8476132570d7fb01bf65df71d3ec6a314e1630e",
       "size": 3230
     },
     {
       "path": "README.md",
-      "sha256": "3978246aff852ee81a075c8373ca99ecfc2b9fb410bf25e6b3cf7adb920174c3",
-      "size": 40678
+      "sha256": "7b4ec8b722b77824505a2faa625bbcfd85762588c748865bcf97a182d4e58a71",
+      "size": 40878
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -63,7 +63,7 @@
     },
     {
       "path": "plugin.json",
-      "sha256": "c210e6ffe9ef9fab3872a3e5add8f83c3e09cc8c934f6aa07756d526a7c86347",
+      "sha256": "e9f889d090ab05e66ac2816ca5b9c86f3f1dc71f863ca60a17c215ff712b393e",
       "size": 277
     },
     {
@@ -88,8 +88,8 @@
     },
     {
       "path": "scripts/security_sweep.py",
-      "sha256": "a13857551d47d1a706dd494514f0751295c0844674eeacc53a98af6f561cc774",
-      "size": 4368
+      "sha256": "22a5b9d0eeff3995e7fdcdda058d0ed980b6a44b5ef45ea1b1b660a3a55edc9c",
+      "size": 8060
     },
     {
       "path": "scripts/worker_startup.py",
@@ -148,8 +148,8 @@
     },
     {
       "path": "skills/helm/references/dependency-preflight.md",
-      "sha256": "134697eb4a3005ccf47a4f58309d917390bd0c8b46b482931b893a66d7aafd3d",
-      "size": 5074
+      "sha256": "4d798f74525ec8a9966a783ff015e2b39345058befcf6dbb1abbf92d0d43873f",
+      "size": 5341
     },
     {
       "path": "skills/helm/references/document-review.md",
@@ -213,8 +213,8 @@
     },
     {
       "path": "skills/helm/references/security-sweep.md",
-      "sha256": "6326031a741a78d6361d4a4d0887740b9c1bb1370b7d73029c0f2b92d0f12046",
-      "size": 5902
+      "sha256": "eb4c9772dc588fb729b6f6dbeb1537a27a1ba96ec845569fb00ee8036cb5f968",
+      "size": 10748
     },
     {
       "path": "skills/helm/references/terminal-approvals.md",
@@ -318,8 +318,8 @@
     },
     {
       "path": "tests/test_security_sweep.py",
-      "sha256": "efa4c90185cf3852e0b659f103241f1d759d10bfcb9484bbce6b6a8b590e7bcb",
-      "size": 2576
+      "sha256": "5cef97d23e444fe081095f0ff92ea9c2f2e9b36241b57dadcd71f140f64c2447",
+      "size": 5356
     },
     {
       "path": "tests/test_worker_startup.py",
@@ -331,5 +331,5 @@
   "name": "helm",
   "repository": "jdlnolen/helm-orchestrator",
   "schema": 1,
-  "version": "0.2.2"
+  "version": "0.2.3"
 }
