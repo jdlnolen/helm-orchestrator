@@ -8,7 +8,7 @@ Use the verified Sol 6.1 identifier, `gpt-6.1-sol`, at Extra High (`xhigh`) by d
 
 Pass this allocation into every delegated task that can request review. Select reviewers explicitly when the host supports model controls. A persona or specialist lens changes the review question, not the model allocation. Use separate contexts and evidence for independent review. Do not select Terra or a different model family to obtain diversity.
 
-Before dispatch, resolve the exact model and supported effort on the authorized host. After dispatch, retain the requested and observed model, effort, scope, and source checkpoint in existing review evidence. A launch flag alone does not prove the model served. Mark unavailable identity or effort evidence as unknown.
+Before dispatch, apply [native review evidence checks](security-sweep.md#check-native-codex-review-evidence) when using Codex. Resolve the exact model and supported effort on the authorized host. After dispatch, retain the requested and observed model, effort, scope, and source checkpoint in existing review evidence. A launch flag alone does not prove the model served. Mark unavailable identity or effort evidence as unknown.
 
 If Sol 6.1 or its required controls are unavailable, preserve the review packet and report the blocker. Do not silently substitute another release, model, or provider. If an upstream workflow requires an incompatible reviewer route, retain that gate and report the conflict. Existing data, authorization, subscription, and one-writer rules remain in force.
 
