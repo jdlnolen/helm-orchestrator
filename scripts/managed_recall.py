@@ -1,7 +1,7 @@
 """Optional local Folder Agent receipt client for Helm plan/review boundaries."""
 
 import argparse
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import os
@@ -9,20 +9,26 @@ import signal
 from pathlib import Path
 import re
 import subprocess
+import stat
+import tempfile
 import sys
 import uuid
 
 LIMIT = 8
 TIMEOUT = 120
 MAX_WORK_BYTES = 8192
+MAX_OUTPUT_BYTES = 262144
+CLOCK_TOLERANCE = timedelta(seconds=5)
 # Folder Agent's supported CLI takes --work. Adapt the bounded stdin context to
 # that interface inside the isolated child interpreter without putting it in
 # either process's operating-system argument list.
 HELPER_ENTRY = """
-import pathlib, runpy, sys
+import hashlib, pathlib, runpy, sys
 helper = pathlib.Path(sys.argv[1])
-action = sys.argv[2]
-arguments = sys.argv[3:]
+if hashlib.sha256(helper.read_bytes()).hexdigest() != sys.argv[2]:
+    raise SystemExit(2)
+action = sys.argv[3]
+arguments = sys.argv[4:]
 if action == 'recall':
     context = sys.stdin.read(8193)
     if len(context.encode()) > 8192:
@@ -47,41 +53,58 @@ RULE_KEYS = ("id", "version", "status", "evidence_digest", "citation")
 
 
 def _stop_process(process, sig):
+    if process.returncode is not None:
+        return
     try:
-        if os.name == "posix":
-            os.killpg(process.pid, sig)
-        elif process.poll() is None:
-            process.kill()
+        os.killpg(process.pid, sig)
     except ProcessLookupError:
         pass
 
 
 def _run(command, input_text=None):
-    # The verified helper may start a native local history process. Keep its
-    # descendants in the task-owned process group and retire that group on timeout.
-    process = subprocess.Popen(
-        command,
-        stdin=subprocess.PIPE if input_text is not None else subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        start_new_session=os.name == "posix",
-    )
-    try:
-        stdout, stderr = process.communicate(input=input_text, timeout=TIMEOUT)
-    except (subprocess.TimeoutExpired, KeyboardInterrupt):
-        _stop_process(process, signal.SIGTERM)
+    # File-backed output prevents a child holding an inherited pipe from keeping
+    # communicate() open indefinitely. Read at most the approved contract bound.
+    with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
+        process = subprocess.Popen(
+            command,
+            stdin=subprocess.PIPE if input_text is not None else subprocess.DEVNULL,
+            stdout=output,
+            stderr=errors,
+            text=True,
+            start_new_session=True,
+        )
         try:
-            process.communicate(timeout=2)
-        except subprocess.TimeoutExpired:
-            _stop_process(process, getattr(signal, "SIGKILL", signal.SIGTERM))
-            process.communicate()
-        raise
-    return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+            process.communicate(input=input_text, timeout=TIMEOUT)
+        except BaseException:
+            _stop_process(process, signal.SIGTERM)
+            try:
+                process.communicate(timeout=2)
+            except subprocess.TimeoutExpired:
+                _stop_process(process, signal.SIGKILL)
+                try:
+                    process.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    pass
+            finally:
+                if process.stdin is not None:
+                    process.stdin.close()
+            raise
+        output.seek(0)
+        data = output.read(MAX_OUTPUT_BYTES + 1)
+        if len(data) > MAX_OUTPUT_BYTES:
+            raise ValueError("Managed response exceeds bounded contract")
+        return subprocess.CompletedProcess(
+            command, process.returncode, data.decode("utf-8"), ""
+        )
 
 
-def _dependency(path):
-    if path is None:
+def _dependency(path, project, expected_version, expected_sha256):
+    if (
+        path is None
+        or not isinstance(expected_version, str)
+        or not isinstance(expected_sha256, str)
+        or re.fullmatch(r"[0-9a-f]{64}", expected_sha256) is None
+    ):
         return None
     helper = path.expanduser().resolve(strict=True)
     if not helper.is_file() or helper.parts[-4:] != (
@@ -92,17 +115,30 @@ def _dependency(path):
     ):
         return None
     root = helper.parents[3]
+    if root.is_relative_to(project) or project.is_relative_to(root):
+        return None
+    for component in (helper, *helper.parents[:4]):
+        info = component.stat()
+        if info.st_mode & (stat.S_IWGRP | stat.S_IWOTH) or info.st_uid not in (
+            0,
+            os.getuid(),
+        ):
+            return None
+    if hashlib.sha256(helper.read_bytes()).hexdigest() != expected_sha256:
+        return None
     for relative in (
         ".codex-plugin/plugin.json",
         ".claude-plugin/plugin.json",
         "plugin.json",
     ):
         manifest = root / relative
-        if (
-            manifest.is_file()
-            and json.loads(manifest.read_text()).get("name") == "folder-agent"
-        ):
-            return helper
+        if manifest.is_file() and not manifest.is_symlink():
+            data = json.loads(manifest.read_text())
+            if (
+                data.get("name") == "folder-agent"
+                and data.get("version") == expected_version
+            ):
+                return helper
     return None
 
 
@@ -133,7 +169,7 @@ def _reference(rule):
     )
 
 
-def _receipt_response(value, project, receipt_id):
+def _receipt_response(value, project, receipt_id, started_at):
     receipt = value.get("receipt")
     rules = value.get("rules")
     if (
@@ -153,15 +189,21 @@ def _receipt_response(value, project, receipt_id):
         or value["withheld"] < 0
         or type(value.get("applicable")) is not int
         or len(rules) != min(LIMIT, value["applicable"])
-        or receipt.get("withheld") != value["withheld"]
-        or receipt.get("applicable") != value["applicable"]
+        or type(receipt.get("withheld")) is not int
+        or type(receipt.get("applicable")) is not int
+        or receipt["withheld"] != value["withheld"]
+        or receipt["applicable"] != value["applicable"]
         or receipt.get("status") != ("partial" if value["withheld"] else "complete")
     ):
         raise ValueError("Unverified receipt contract")
-    if datetime.fromisoformat(
-        value["verified_at"].replace("Z", "+00:00")
-    ) < datetime.fromisoformat(receipt["created_at"].replace("Z", "+00:00")):
-        raise ValueError("Verification predates receipt")
+    verified_at = datetime.fromisoformat(value["verified_at"].replace("Z", "+00:00"))
+    created_at = datetime.fromisoformat(receipt["created_at"].replace("Z", "+00:00"))
+    if (
+        verified_at < created_at
+        or verified_at < started_at - CLOCK_TOLERANCE
+        or verified_at > datetime.now(timezone.utc) + CLOCK_TOLERANCE
+    ):
+        raise ValueError("Receipt verification time is outside this invocation")
     selected = []
     for rule, reference in zip(rules, receipt["rules"]):
         if (
@@ -173,8 +215,15 @@ def _receipt_response(value, project, receipt_id):
                 isinstance(rule.get(key), str) and rule[key].strip()
                 for key in ("title", "guidance")
             )
+            or len(rule["title"].encode()) > 1024
+            or len(rule["guidance"].encode()) > 8192
+            or len(rule["citation"].encode()) > 1024
             or not isinstance(rule.get("applies_when"), list)
-            or not all(isinstance(item, str) for item in rule["applies_when"])
+            or len(rule["applies_when"]) > 25
+            or not all(
+                isinstance(item, str) and len(item.encode()) <= 2048
+                for item in rule["applies_when"]
+            )
         ):
             raise ValueError("Unverified rule reference")
         selected.append(
@@ -186,7 +235,9 @@ def _receipt_response(value, project, receipt_id):
     if len({rule["id"] for rule in selected}) != len(selected):
         raise ValueError("Duplicate lesson reference")
     return {
-        "status": "partial" if value["withheld"] else "available",
+        "status": "partial"
+        if value["withheld"] or value["applicable"] > len(selected)
+        else "available",
         "receipt_id": receipt_id,
         "rules": selected,
         "withheld": value["withheld"],
@@ -201,7 +252,12 @@ def _report_response(value, receipt_id, cited, outcome):
         or value.get("schema") != 1
         or value.get("receipt_id") != receipt_id
         or value.get("outcome") != outcome
-        or value.get("cited") != cited
+        or not isinstance(value.get("cited"), list)
+        or any(
+            not isinstance(pair, list) or len(pair) != 2 or type(pair[1]) is not int
+            for pair in value["cited"]
+        )
+        or value["cited"] != cited
         or not _timestamp(value.get("reported_at"))
     ):
         raise ValueError("Unverified usage report")
@@ -219,9 +275,8 @@ def execute(args):
         return {"status": "unavailable", "boundary": args.boundary, "reason": reason}
 
     try:
-        helper = _dependency(args.helper)
-        if helper is None:
-            return unavailable("dependency-unavailable")
+        if os.name != "posix":
+            return unavailable("unsupported-local-process-boundary")
         project = args.project.expanduser().absolute()
         if (
             project != project.resolve(strict=True)
@@ -229,6 +284,11 @@ def execute(args):
             or not _uuid(args.receipt_id)
         ):
             return unavailable("invalid-scope-or-receipt")
+        helper = _dependency(
+            args.helper, project, args.helper_version, args.helper_sha256
+        )
+        if helper is None:
+            return unavailable("dependency-unavailable")
         command = [
             sys.executable,
             "-I",
@@ -236,12 +296,22 @@ def execute(args):
             "-c",
             HELPER_ENTRY,
             str(helper),
+            args.helper_sha256,
             args.action,
             "auto-compound",
         ]
         context = None
         if args.state_dir is not None:
-            command += ["--state-dir", str(args.state_dir)]
+            state = args.state_dir.expanduser()
+            if (
+                not state.is_absolute()
+                or state != state.resolve(strict=True)
+                or not state.is_dir()
+                or state.is_relative_to(project)
+                or project.is_relative_to(state)
+            ):
+                return unavailable("invalid-state-directory")
+            command += ["--state-dir", str(state)]
         if args.action == "recall":
             if not args.work.strip() or len(args.work.encode()) > MAX_WORK_BYTES:
                 return unavailable("invalid-work-context")
@@ -269,6 +339,12 @@ def execute(args):
             cited.sort()
             if len({tuple(item) for item in cited}) != len(cited):
                 return unavailable("invalid-citation")
+            if (
+                args.outcome not in OUTCOMES
+                or (args.outcome in {"applied", "correction-needed"} and not cited)
+                or (args.outcome == "not-applicable" and cited)
+            ):
+                return unavailable("invalid-citation")
             command += [
                 "report-recall",
                 "--project",
@@ -279,6 +355,7 @@ def execute(args):
             ]
             for lesson, version in cited:
                 command += ["--cited", f"{lesson}:{version}"]
+        started_at = datetime.now(timezone.utc)
         result = _run(command, context)
         value = json.loads(result.stdout)
         if not isinstance(value, dict):
@@ -291,7 +368,7 @@ def execute(args):
                 else "source-unavailable"
             )
         if args.action == "recall":
-            response = _receipt_response(value, project, args.receipt_id)
+            response = _receipt_response(value, project, args.receipt_id, started_at)
         else:
             response = _report_response(value, args.receipt_id, cited, args.outcome)
         return {"boundary": args.boundary, **response}
@@ -304,6 +381,8 @@ def execute(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--helper", type=Path)
+    parser.add_argument("--helper-version")
+    parser.add_argument("--helper-sha256")
     parser.add_argument("--project", required=True, type=Path)
     parser.add_argument("--boundary", required=True, choices=("plan", "review"))
     parser.add_argument("--receipt-id", required=True)

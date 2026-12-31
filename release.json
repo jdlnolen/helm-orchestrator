@@ -18,28 +18,8 @@
     },
     {
       "path": ".gitignore",
-      "sha256": "530ff05cc02a656c81110f293c2870b6dacd400ab0cdf8f0b243995fab87bb40",
-      "size": 88
-    },
-    {
-      "path": ".ruff_cache/.gitignore",
-      "sha256": "9e3a60f1e6ec4ae60215c11d54b171392745ec25e9dded433d5bd921363af316",
-      "size": 35
-    },
-    {
-      "path": ".ruff_cache/0.15.12/6231501344317282998",
-      "sha256": "f2c67e3ad86199feb7292a8cfa856dac2c4a7e42867fed6fea5759d458716815",
-      "size": 147
-    },
-    {
-      "path": ".ruff_cache/0.15.12/6999159619874894875",
-      "sha256": "2452b5af0facdcd61e3c0e84f1b219d2b6a04ec991415c4ca3e2da56afb062b8",
-      "size": 144
-    },
-    {
-      "path": ".ruff_cache/CACHEDIR.TAG",
-      "sha256": "5953156d7e0c564a427251316eaf26f8870e6483ae2197f916b630e4f93e31ae",
-      "size": 43
+      "sha256": "b5eee774f7f79b25d011386614a0600938d4c803a52c6835e1fa2203fc8966f9",
+      "size": 101
     },
     {
       "path": "INTEGRATION.md",
@@ -98,13 +78,13 @@
     },
     {
       "path": "scripts/helm_check.py",
-      "sha256": "f764548b2a8c062091933fa90f621e589c20412795197a879131cacad3409c4f",
-      "size": 27808
+      "sha256": "758c0fdde2513004c2312fc9ffa5c5fb500a723d2c1d822e8df15a8e8f87a8d4",
+      "size": 27823
     },
     {
       "path": "scripts/managed_recall.py",
-      "sha256": "b3836432e6183a6ecf23c3d5af4ff6260920e1c9a1c8b4279d0cb0cb465eba67",
-      "size": 11146
+      "sha256": "ca50d850e3c06446b1fb9997f4d1dafcb3dbee12d20b01a5322bd954d6750965",
+      "size": 14409
     },
     {
       "path": "scripts/native_review_preflight.py",
@@ -263,8 +243,8 @@
     },
     {
       "path": "skills/helm/references/workflow-learning.md",
-      "sha256": "f67d483d46dded41cd52b0738e30c4b40585c74faf27e14127616dcb482c414a",
-      "size": 12375
+      "sha256": "c9f2899fbb23857856d3b1d2868462f889464cdce0c60d85b06a7cee76ab38a2",
+      "size": 12748
     },
     {
       "path": "skills/helm/references/writing-standard.md",
@@ -338,13 +318,13 @@
     },
     {
       "path": "tests/test_helm_check.py",
-      "sha256": "7709dc00cbcfeb8aa98fd838d25bbc125d3e082d51ff52920008d80051aa6f86",
-      "size": 30495
+      "sha256": "58f817408483cac5ec964685c9772ac87ff7ac6bcb6754d95f5a739b193328b0",
+      "size": 30520
     },
     {
       "path": "tests/test_managed_recall.py",
-      "sha256": "76f8e36281e57a750f2783759328854623823959b96545763624a7d7166aa9ba",
-      "size": 8174
+      "sha256": "6b89975ad4636c263f26f08eff69329fd1c29f3036ddc0fc1de5c88ff40f9e87",
+      "size": 11372
     },
     {
       "path": "tests/test_native_review_preflight.py",

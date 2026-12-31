@@ -59,7 +59,7 @@ LIST_ARGS = ("codex", "plugin", "list", "--marketplace", MARKETPLACE, "--json")
 MARKETPLACES_ARGS = ("codex", "plugin", "marketplace", "list", "--json")
 
 # Mirrors .gitignore plus VCS/cache directories; these never belong to a release.
-IGNORED_DIRS = frozenset({".git", "__pycache__", ".pytest_cache", ".mypy_cache", "work", "outputs"})
+IGNORED_DIRS = frozenset({".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "work", "outputs"})
 IGNORED_FILES = frozenset({".DS_Store", ".env", ".codex-marketplace-install.json"})
 IGNORED_SUFFIXES = (".pyc", ".pyo", ".pyd")
 

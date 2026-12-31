@@ -2,6 +2,7 @@
 
 from argparse import Namespace
 import json
+import hashlib
 import os
 import time
 from pathlib import Path
@@ -15,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import managed_recall as mr
 
 FAKE_HELPER = """import argparse, hashlib, json, pathlib, sys
+from datetime import datetime, timezone, timedelta
 args = sys.argv[2:]
 if args[0] == "--state-dir":
     args = args[2:]
@@ -33,7 +35,7 @@ else:
     parser.add_argument("--cited", action="append", default=[])
     parser.add_argument("--outcome")
 a = parser.parse_args(args[1:])
-now = "2026-01-01T00:00:00+00:00"
+now = datetime.now(timezone.utc).isoformat()
 if action == "recall":
     assert a.limit == 8
     ref={"id":"a"*32,"version":3,"status":"working-rule","evidence_digest":"b"*64,"citation":"(synthetic lesson)"}
@@ -47,9 +49,20 @@ if action == "recall":
         rules[0]["version"] = 4
     if "bad-schema" in a.work:
         receipt["schema"] = 2
+    if "bad-count" in a.work:
+        receipt["applicable"] = True
+    if "stale" in a.work:
+        now=(datetime.now(timezone.utc)-timedelta(minutes=1)).isoformat()
+        receipt["created_at"]=now
+    if "oversized" in a.work:
+        rules[0]["guidance"]="x"*8193
+    if "truncated" in a.work:
+        rules=[dict(rules[0],id=f"{i:032x}") for i in range(8)]
+        receipt["rules"]=[{key:r[key] for key in ("id","version","status","evidence_digest","citation")} for r in rules]
+        receipt["applicable"]=9
     if "conflict" in a.work:
         print(json.dumps({"code":"receipt_conflict","error":"private provider text"})); sys.exit(1)
-    print(json.dumps({"receipt":receipt,"rules":rules,"withheld":withheld,"applicable":len(rules),"verified_at":now}))
+    print(json.dumps({"receipt":receipt,"rules":rules,"withheld":withheld,"applicable":receipt["applicable"] if "truncated" in a.work else len(rules),"verified_at":now}))
 else:
     print(json.dumps({"schema":1,"receipt_id":a.receipt_id,"cited":[[v.split(":")[0],int(v.split(":")[1])] for v in a.cited],"outcome":a.outcome,"reported_at":now}))
 """
@@ -66,12 +79,16 @@ class ManagedRecallTests(unittest.TestCase):
         self.helper = plugin / "skills/folder-agent/scripts/folder_agent.py"
         self.helper.parent.mkdir(parents=True)
         self.helper.write_text(FAKE_HELPER)
-        (plugin / "plugin.json").write_text(json.dumps({"name": "folder-agent"}))
+        (plugin / "plugin.json").write_text(
+            json.dumps({"name": "folder-agent", "version": "0.1.5"})
+        )
         self.log = self.helper.with_name("calls.jsonl")
 
     def args(self, boundary="plan", action="recall", **updates):
         values = dict(
             helper=self.helper,
+            helper_version="0.1.5",
+            helper_sha256=hashlib.sha256(self.helper.read_bytes()).hexdigest(),
             project=self.project,
             receipt_id=str(uuid.uuid4()),
             boundary=boundary,
@@ -121,6 +138,9 @@ class ManagedRecallTests(unittest.TestCase):
             "synthetic mismatch",
             "synthetic bad-version",
             "synthetic bad-schema",
+            "synthetic bad-count",
+            "synthetic stale",
+            "synthetic oversized",
         ):
             result = mr.execute(self.args(work=work))
             self.assertEqual(result["status"], "unavailable")
@@ -138,10 +158,17 @@ class ManagedRecallTests(unittest.TestCase):
         request = self.args(work="partial")
         first = mr.execute(request)
         retry = mr.execute(request)
-        self.assertEqual(first, retry)
+        self.assertEqual(
+            {k: v for k, v in first.items() if k != "verified_at"},
+            {k: v for k, v in retry.items() if k != "verified_at"},
+        )
         self.assertEqual(first["withheld"], 1)
         self.assertEqual(first["status"], "partial")
         self.assertEqual(first["receipt_id"], request.receipt_id)
+        truncated = mr.execute(self.args(work="synthetic truncated"))
+        self.assertEqual(truncated["status"], "partial")
+        self.assertEqual(len(truncated["rules"]), 8)
+        self.assertEqual(truncated["applicable"], 9)
         empty = self.args("review", work="none")
         self.assertEqual(mr.execute(empty)["rules"], [])
         report = self.args("review", "report", receipt_id=empty.receipt_id)
@@ -155,19 +182,19 @@ class ManagedRecallTests(unittest.TestCase):
             "import pathlib, subprocess, sys, time\n"
             + "subprocess.Popen([sys.executable, '-c', "
             + repr(
-                "import pathlib,time; time.sleep(1); pathlib.Path("
+                "import pathlib,time; pathlib.Path("
+                + repr(str(started_marker))
+                + ").touch(); time.sleep(2); pathlib.Path("
                 + repr(str(child_marker))
                 + ").touch()"
             )
-            + "])\npathlib.Path("
-            + repr(str(started_marker))
-            + ").touch()\ntime.sleep(10)\n"
+            + "])\ntime.sleep(10)\n"
         )
-        with patch("managed_recall.TIMEOUT", 0.4):
+        with patch("managed_recall.TIMEOUT", 1.0):
             result = mr.execute(self.args())
         self.assertEqual(result["reason"], "source-timeout")
         self.assertTrue(started_marker.exists())
-        time.sleep(0.8)
+        time.sleep(1.3)
         self.assertFalse(child_marker.exists())
 
     def test_work_context_is_sent_via_stdin_not_process_arguments(self):
@@ -184,6 +211,52 @@ class ManagedRecallTests(unittest.TestCase):
         command, context = calls[0]
         self.assertNotIn(request.work, " ".join(command))
         self.assertEqual(request.work, context)
+
+    def test_invalid_report_outcome_and_numeric_coercion_fail_closed(self):
+        for outcome, cited in (
+            ("applied", []),
+            ("correction-needed", []),
+            ("not-applicable", ["a" * 32 + ":3"]),
+        ):
+            result = mr.execute(
+                self.args(action="report", outcome=outcome, cited=cited)
+            )
+            self.assertEqual(result["reason"], "invalid-citation")
+        self.assertEqual(self.calls(), [])
+        rid = str(uuid.uuid4())
+        for coerced in (True, 3.0):
+            response = {
+                "schema": 1,
+                "receipt_id": rid,
+                "outcome": "applied",
+                "cited": [["a" * 32, coerced]],
+                "reported_at": "2026-01-01T00:00:00+00:00",
+            }
+            with self.assertRaises(ValueError):
+                mr._report_response(response, rid, [["a" * 32, 3]], "applied")
+
+    def test_unverified_helper_identity_and_project_local_state_fail_before_spawn(self):
+        for updates in (
+            {"helper_sha256": "0" * 64},
+            {"helper_version": "0.0.0"},
+            {"state_dir": self.project},
+        ):
+            self.assertEqual(mr.execute(self.args(**updates))["status"], "unavailable")
+        fake_root = self.project / "lookalike"
+        fake = fake_root / "skills/folder-agent/scripts/folder_agent.py"
+        fake.parent.mkdir(parents=True)
+        fake.write_text(FAKE_HELPER)
+        (fake_root / "plugin.json").write_text(
+            json.dumps({"name": "folder-agent", "version": "0.1.5"})
+        )
+        response = mr.execute(
+            self.args(
+                helper=fake, helper_sha256=hashlib.sha256(fake.read_bytes()).hexdigest()
+            )
+        )
+        self.assertEqual(response["reason"], "dependency-unavailable")
+        self.assertFalse(fake.with_name("calls.jsonl").exists())
+        self.assertEqual(self.calls(), [])
 
     def test_invalid_project_and_dependency_fail_before_spawn(self):
         wrong = self.helper.with_name("unverified.py")

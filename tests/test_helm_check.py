@@ -119,7 +119,7 @@ class BuildReleaseTests(TempCase):
     def test_inventory_is_deterministic_and_skips_runtime_files(self):
         pkg = make_package(self.tmp / "pkg")
         for rel in (".git/config", "scripts/__pycache__/tool.cpython-312.pyc", ".DS_Store", ".env",
-                    ".env.local", "work/note.txt", "outputs/run.log", "release.json"):
+                    ".env.local", "work/note.txt", "outputs/run.log", ".ruff_cache/0.1/cache", "release.json"):
             target = pkg / rel
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text("ignored\n", encoding="utf-8")
