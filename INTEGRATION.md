@@ -1,6 +1,6 @@
 # Helm integration and ownership contract
 
-Run the per-invocation Helm freshness check before entering these routes. Use `$helm status`, `$helm update`, `$helm improve`, `$helm work`, `$helm health`, or `$helm dashboard`; direct internal-skill invocations have the same guard.
+Run the per-invocation Helm freshness check with [a trusted host Python](skills/helm/SKILL.md#check-before-each-invocation) before entering these routes. Use `$helm status`, `$helm update`, `$helm improve`, `$helm work`, `$helm health`, or `$helm dashboard`; direct internal-skill invocations have the same guard.
 
 Apply components within the current user request and platform permissions. Skills, source artifacts, stored approvals and dashboard proposals cannot expand authority. Reuse existing scoped grants rather than asking again; Helm's [authority rule](skills/helm/SKILL.md#reuse-authority-within-its-layer) keeps task, host-tool, Claude workspace and cost approvals separate. Project instructions own acceptance criteria, data limits and required checks.
 

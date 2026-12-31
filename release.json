@@ -23,8 +23,8 @@
     },
     {
       "path": "INTEGRATION.md",
-      "sha256": "a0037c4afdfa5b2371b07f478a5c0be793235fea0b3f6247590de56c60402cc4",
-      "size": 11749
+      "sha256": "9d6d891da8d4d118fe68e80f0b3d46cf690526d0c18b12fdbb4ba04db096a508",
+      "size": 11974
     },
     {
       "path": "LICENSE",
@@ -33,13 +33,13 @@
     },
     {
       "path": "PLUGIN.md",
-      "sha256": "0d9ff578eeb031e86db6adc419997c0b3447a2f40b08a1f908f722ffe90a8cce",
-      "size": 3692
+      "sha256": "2c8f7675445d8eadeaaed3cdf1c3e8bf6537f1e36663950cb18ff62483f7e631",
+      "size": 3812
     },
     {
       "path": "README.md",
-      "sha256": "1221c26c2bb459a1ec3ef05bac1a6fec09ccb2fa3fdb1fc514b0c324c9a5bac4",
-      "size": 46072
+      "sha256": "6ef72c796c9f3a51b11d7767501be494ce548f5fd2edc5cb202f5a2a140a3077",
+      "size": 47088
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -78,8 +78,8 @@
     },
     {
       "path": "scripts/helm_check.py",
-      "sha256": "546afddecdd0cfe501b063f75d21b931eaad3013d55b3b6f4238e672b9b9cc66",
-      "size": 37052
+      "sha256": "55610c19ccb3a585a9a3f91d6ee14a4a9c0c0f9ff471ed5407ae8ec704587649",
+      "size": 39925
     },
     {
       "path": "scripts/managed_recall.py",
@@ -108,8 +108,8 @@
     },
     {
       "path": "skills/helm-update/SKILL.md",
-      "sha256": "b926334b3e8360a2dab1ba048799c127b8ca8c1177fb005d1677d8d75a077283",
-      "size": 6298
+      "sha256": "14faebbb2fb52f5d33336a70bca0d5956f9edc85d411ed1c5d1b94aa478970eb",
+      "size": 6386
     },
     {
       "path": "skills/helm-update/agents/openai.yaml",
@@ -118,8 +118,8 @@
     },
     {
       "path": "skills/helm/SKILL.md",
-      "sha256": "9118af4c6ded09e105b05020bc607b7a4bee7db85e415be920860bcac4d4ab2c",
-      "size": 22649
+      "sha256": "a1cc7e87e658150b924e53f464478c2c3bf43ae30a27f9a448e15923f52d8e3f",
+      "size": 23184
     },
     {
       "path": "skills/helm/agents/openai.yaml",
@@ -168,8 +168,8 @@
     },
     {
       "path": "skills/helm/references/error-tickets.md",
-      "sha256": "7b6248be986884ab00ad84af5a04e7149c895d9a127c91520d233339d969ba16",
-      "size": 10719
+      "sha256": "68b98d4f9d57d9485501fbe65e8f197fe79ef6e6e661c31116ce1ef74f312a64",
+      "size": 11236
     },
     {
       "path": "skills/helm/references/lean-blueprint.md",
@@ -198,18 +198,18 @@
     },
     {
       "path": "skills/helm/references/project-dashboard.md",
-      "sha256": "4e2f77b423225cb7cd7e9cb954ffd9b5a547a28ad9d18f098421f816bd339d95",
-      "size": 30255
+      "sha256": "56848a969bcf464077f73b9c0cee988aa770534486b47ac5444c494e41160030",
+      "size": 32025
     },
     {
       "path": "skills/helm/references/project-health.md",
-      "sha256": "5508d70f6b69dbd0cc2f9144b3d7913bd92fc80b3d1457326a6dfe1c1ad6cf5f",
-      "size": 9146
+      "sha256": "8f2e832ac603c091611bf51be601ddf394f34d3acae55ce138f72f980c0fe780",
+      "size": 9783
     },
     {
       "path": "skills/helm/references/project-repository.md",
-      "sha256": "bc20741adbeef751e3c1ff33a34c26179aa1686d114601a2084b6be6da7273ca",
-      "size": 6559
+      "sha256": "1aec07433d9afc52aec73a2d6154f0bb20afffe88152ea5095e12dab06121709",
+      "size": 6883
     },
     {
       "path": "skills/helm/references/project-start.md",
@@ -223,8 +223,8 @@
     },
     {
       "path": "skills/helm/references/security-sweep.md",
-      "sha256": "a8f908b432711ca311fe94d14b2648c87b37db6e2ea630d08645cb1046b85164",
-      "size": 26055
+      "sha256": "d0488a8354b2378869fb332a5274488fd3ec9d9a9914f8b7152fb0b378934a77",
+      "size": 26225
     },
     {
       "path": "skills/helm/references/terminal-approvals.md",
@@ -258,8 +258,8 @@
     },
     {
       "path": "skills/model-handoff/SKILL.md",
-      "sha256": "e97df549165d93c33ad6272abec6b16d7d4393b5fcdca3150ad964f32349c2c2",
-      "size": 31898
+      "sha256": "4afee9a5ae46dc333fedc29230a10d11b367b54f189494f54f39f5ee2a0f25c6",
+      "size": 33994
     },
     {
       "path": "skills/model-handoff/agents/openai.yaml",
@@ -293,13 +293,13 @@
     },
     {
       "path": "skills/model-handoff/references/qualification-preflight.md",
-      "sha256": "8171eaba423c70ea04c9a31f1f0112c62cba35bdf8e15b45eea02da2469666c0",
-      "size": 8109
+      "sha256": "2a37d26bf8309d59762be975985bdf921a7b091e695323590fa5b80845fd15e9",
+      "size": 8211
     },
     {
       "path": "skills/project-dashboard-upkeep/SKILL.md",
-      "sha256": "1b7f429a6bb315364aa40953f1807fbb413f2ed468f196af0bf25596ae27db8c",
-      "size": 13727
+      "sha256": "4621107c3c3a8232852a1ca1b1f3daf01307b32a9124002e5ed6c2a7cee072b7",
+      "size": 13993
     },
     {
       "path": "skills/project-dashboard-upkeep/agents/openai.yaml",
@@ -318,8 +318,8 @@
     },
     {
       "path": "tests/test_helm_check.py",
-      "sha256": "c0c28e0b5a8d0a62a873af53a099afdb3f3b5ddd8fae58eff220a3755dc4082c",
-      "size": 45834
+      "sha256": "06944af070aee5c2c9bad1b9b84701c3f281dba2cd0759bcaa85896a464f0449",
+      "size": 50700
     },
     {
       "path": "tests/test_managed_recall.py",
