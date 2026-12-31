@@ -1,5 +1,7 @@
 # Use Sol for reviewers
 
+At the start of an authorized review boundary, the task supervisor applies [optional managed lesson recall](workflow-learning.md#optional-managed-lessons-at-plan-and-review-boundaries) if enabled for the project. Keep one boundary UUID and one report of actual citations across the review. Give reviewers only the authorized applicable subset; leave the review and its required gates intact when recall is unavailable. The supervisor reports use after the review returns.
+
 At the final mandatory code security gate, apply [the Astra and Fable exception](security-sweep.md). Sol supervises and verifies the gate.
 
 The suggested Helm reviewer allocation is Sol, subject to the installing user’s model instructions. Apply this to code, plans, protocols, documents, evidence, and completion reviews. It includes independent reviewers, native subagents, and review phases inside Compound Engineering or Compound Writing.

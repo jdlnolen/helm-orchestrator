@@ -6,6 +6,10 @@ Helm helps you start or resume a project in Codex. Give it a goal or a task. It 
 
 [Get started](#get-started) · [Choose a command](#choose-a-command) · [Sample dashboard](#sample-dashboard) · [How Helm works](#how-helm-works) · [Skills and plugins](#skills-and-plugins) · [Troubleshooting](#troubleshooting) · [Workflow reference](#workflow-reference) · [Model assignments](#model-assignments)
 
+## Optional managed workflow lessons
+
+When the owner permits it for the current project, Helm can call a verified local Folder Agent installation for managed recall at a plan or review boundary. The optional client preserves one versioned receipt UUID, passes only relevant verified guidance to authorized workers, and reports actual citations or explicit non-use once at completion. Helm carries on with the authorized task if the dependency is unavailable. Approval, current source verification and receipt ownership stay with Folder Agent. See the [boundary procedure](skills/helm/references/workflow-learning.md#optional-managed-lessons-at-plan-and-review-boundaries).
+
 ## Get started
 
 1. **Install Helm.** You need Codex, Python 3, Git, and GitHub CLI (`gh`) signed in with read access to the [Helm repository](https://github.com/jdlnolen/helm-orchestrator). In a terminal, run:

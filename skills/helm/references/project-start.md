@@ -22,7 +22,7 @@ If CE cannot be verified or invoked, explain the concrete blocker and preserve t
 
 Planning and orchestration use Codex Sol 6.1 at Extra High effort. Preserve the user's model allocation and existing settled decisions. CE does not authorize a paid inference fallback, a persistent model/configuration change, implementation, or an external publication by itself.
 
-Select from the verified current CE catalog and follow [upstream workflow review](upstream-workflows.md) when its revision changes. Before choosing an approach, load relevant existing project learnings under [the learning checkpoint rules](workflow-learning.md#compound-project-lessons-throughout-work). Pass those sources and the selected skill contracts into the agreed frame and handoff.
+Select from the verified current CE catalog and follow [upstream workflow review](upstream-workflows.md) when its revision changes. Before choosing an approach, load relevant existing project learnings under [the learning checkpoint rules](workflow-learning.md#compound-project-lessons-throughout-work). Pass those sources and the selected skill contracts into the agreed frame and handoff. When the owner permits managed lesson use, apply the [optional managed recall checkpoint](workflow-learning.md#optional-managed-lessons-at-plan-and-review-boundaries) once before planning and report actual use when the plan returns.
 
 ## New-project path
 
