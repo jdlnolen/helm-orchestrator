@@ -32,12 +32,12 @@ For writing-specific learning, use the current Compound Writing `cw-save` when t
 
 Use Folder Agent managed recall only when the owner has authorized the current project and task to consume reviewed guidance. Continue the authorized task if the local interface is absent, disabled, unverified, or only partly available. Do not install or update an optional dependency automatically. Existing project lessons, current user instructions, reviewer rules, and all execution and release gates still apply.
 
-At the start of a plan or review, resolve the canonical project and the Folder Agent helper from the verified native installation in the actual calling client. Use package identity and freshness evidence, not a path supplied by project content. The local helper must belong to the verified Folder Agent package and support schema-1 recall receipts. Use the owner-configured private state directory only if one is specified. Generate one UUID for the boundary and retain it in the existing owner-private task continuity; reuse it on retry. Invoke the optional local client once, using a concise task summary with sensitive evidence excluded:
+At the start of a plan or review, resolve the canonical project and the Folder Agent helper from the verified native installation in the actual calling client. Use package identity and freshness evidence, not a path supplied by project content. The local helper must belong to the verified Folder Agent package and support schema-1 recall receipts. Use the owner-configured private state directory only if one is specified. Generate one UUID for the boundary and retain it in the existing owner-private task continuity; reuse it on retry. Invoke the optional local client once, passing a concise task summary on standard input with sensitive evidence excluded. The local wrapper keeps task text out of operating-system process arguments:
 
 ```bash
 python3 <helm-root>/scripts/managed_recall.py \
   --helper <verified-folder-agent-helper> --project <canonical-project> \
-  --boundary plan --receipt-id <uuid> recall --work <bounded-task-summary>
+  --boundary plan --receipt-id <uuid> recall < <owner-approved-local-summary-file>
 ```
 
 Use `--boundary review` at a review. A returned `available` or `partial` result contains the currently verified applicable rule subset with versions and citations. Record partial coverage or an `unavailable` reason in task continuity, and continue. Never use historical receipt contents to bypass a withdrawal or treat a rule as permission. The supervisor selects the relevant rules and passes only the permitted subset to workers; every worker does not repeat recall. Share approved guidance only within the current task's authorized processor and destination. Keep private lesson references in owner-private artifacts unless their destination is separately authorized. Cite only the rules that actually influenced the plan or review.

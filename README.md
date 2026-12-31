@@ -2,7 +2,7 @@
 
 Helm helps you start or resume a project in Codex. Give it a goal or a task. It helps you choose a workflow, supervise the work, and record the result and next step on the project dashboard.
 
-> **New in 0.2.5**. The full code security sweep runs at the final end-user test or production gate. Internal development and integration checks can proceed between sweeps.
+> **New in 0.2.6**. Optional Folder Agent managed lesson recall at planning and review checkpoints, with versioned use receipts and bounded local input. Existing authorization, workflow, and release gates still apply.
 
 [Get started](#get-started) · [Choose a command](#choose-a-command) · [Sample dashboard](#sample-dashboard) · [How Helm works](#how-helm-works) · [Skills and plugins](#skills-and-plugins) · [Troubleshooting](#troubleshooting) · [Workflow reference](#workflow-reference) · [Model assignments](#model-assignments)
 

@@ -8,7 +8,7 @@
     },
     {
       "path": ".codex-plugin/plugin.json",
-      "sha256": "eb0ca25d3761742436387cc21efd163c04b67d5beaeac483fea155ddfbb9c62f",
+      "sha256": "02f4caa4b3605e56da4849035bb3883761c4fddbe349bb52eccb92b29938f1c9",
       "size": 227
     },
     {
@@ -22,6 +22,26 @@
       "size": 88
     },
     {
+      "path": ".ruff_cache/.gitignore",
+      "sha256": "9e3a60f1e6ec4ae60215c11d54b171392745ec25e9dded433d5bd921363af316",
+      "size": 35
+    },
+    {
+      "path": ".ruff_cache/0.15.12/6231501344317282998",
+      "sha256": "f2c67e3ad86199feb7292a8cfa856dac2c4a7e42867fed6fea5759d458716815",
+      "size": 147
+    },
+    {
+      "path": ".ruff_cache/0.15.12/6999159619874894875",
+      "sha256": "2452b5af0facdcd61e3c0e84f1b219d2b6a04ec991415c4ca3e2da56afb062b8",
+      "size": 144
+    },
+    {
+      "path": ".ruff_cache/CACHEDIR.TAG",
+      "sha256": "5953156d7e0c564a427251316eaf26f8870e6483ae2197f916b630e4f93e31ae",
+      "size": 43
+    },
+    {
       "path": "INTEGRATION.md",
       "sha256": "6fab55d3d490a33c833df21d0f60486549d621d644dd06acb1c67e875825b6c2",
       "size": 10660
@@ -33,13 +53,13 @@
     },
     {
       "path": "PLUGIN.md",
-      "sha256": "d4971e6c4e0676b48c63be430cc0dc15648c7049ecf89be897d780b45e9a2563",
+      "sha256": "3943dd2e7577ef6909cf2689d153aebb56ac1ff7ebf4610f8013b54a33f2ecb2",
       "size": 3388
     },
     {
       "path": "README.md",
-      "sha256": "6a340ed7d7f429850971ddfb5b82d3f8752304bfb735d51aa6f646582140c549",
-      "size": 40972
+      "sha256": "9d38fb0a061b1f9bc9d1e3aeb2edb3984aba732e42b61ab34eab361f228abe84",
+      "size": 41691
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -63,7 +83,7 @@
     },
     {
       "path": "plugin.json",
-      "sha256": "a0efaa077cb220504b73b8a7b45e34e4fd2d1a897aa7524131305f614e24ef0b",
+      "sha256": "8761a264094d87fb0cf0c390cd515773373bc769c91e3cefb3d938b586c43402",
       "size": 277
     },
     {
@@ -80,6 +100,11 @@
       "path": "scripts/helm_check.py",
       "sha256": "f764548b2a8c062091933fa90f621e589c20412795197a879131cacad3409c4f",
       "size": 27808
+    },
+    {
+      "path": "scripts/managed_recall.py",
+      "sha256": "b3836432e6183a6ecf23c3d5af4ff6260920e1c9a1c8b4279d0cb0cb465eba67",
+      "size": 11146
     },
     {
       "path": "scripts/native_review_preflight.py",
@@ -208,13 +233,13 @@
     },
     {
       "path": "skills/helm/references/project-start.md",
-      "sha256": "6535d76b425d1142770aa6c66503782d8f96186e110a00ed1fa4ee97a5b225f5",
-      "size": 12834
+      "sha256": "70da5a88e183948bf35f2cb1a78239821e3c406c39819a679cdcde85f99e0960",
+      "size": 13067
     },
     {
       "path": "skills/helm/references/reviewers.md",
-      "sha256": "7d88982fc95ad257bb759ecfbab6488f448a63a225f4f37b6a8caabde77a2f8f",
-      "size": 3043
+      "sha256": "4be8a9554d8d080e49204002f2bb079e22fde48fda72188545a6456061f68c54",
+      "size": 3516
     },
     {
       "path": "skills/helm/references/security-sweep.md",
@@ -238,8 +263,8 @@
     },
     {
       "path": "skills/helm/references/workflow-learning.md",
-      "sha256": "d29a735748ac042472d6b883ee1e0c858d24e5d259f2bb509fb22bf0c548787f",
-      "size": 9202
+      "sha256": "f67d483d46dded41cd52b0738e30c4b40585c74faf27e14127616dcb482c414a",
+      "size": 12375
     },
     {
       "path": "skills/helm/references/writing-standard.md",
@@ -317,6 +342,11 @@
       "size": 30495
     },
     {
+      "path": "tests/test_managed_recall.py",
+      "sha256": "76f8e36281e57a750f2783759328854623823959b96545763624a7d7166aa9ba",
+      "size": 8174
+    },
+    {
       "path": "tests/test_native_review_preflight.py",
       "sha256": "b4e8b55846dbc8172246c238ef09a8b44c9c209facae0d21b2365013c6342dd4",
       "size": 5061
@@ -341,5 +371,5 @@
   "name": "helm",
   "repository": "jdlnolen/helm-orchestrator",
   "schema": 1,
-  "version": "0.2.5"
+  "version": "0.2.6"
 }

@@ -14,6 +14,24 @@ import uuid
 
 LIMIT = 8
 TIMEOUT = 120
+MAX_WORK_BYTES = 8192
+# Folder Agent's supported CLI takes --work. Adapt the bounded stdin context to
+# that interface inside the isolated child interpreter without putting it in
+# either process's operating-system argument list.
+HELPER_ENTRY = """
+import pathlib, runpy, sys
+helper = pathlib.Path(sys.argv[1])
+action = sys.argv[2]
+arguments = sys.argv[3:]
+if action == 'recall':
+    context = sys.stdin.read(8193)
+    if len(context.encode()) > 8192:
+        raise SystemExit(2)
+    arguments += ['--work', context]
+sys.argv = [str(helper), *arguments]
+sys.path.insert(0, str(helper.parent))
+runpy.run_path(str(helper), run_name='__main__')
+"""
 OUTCOMES = ("applied", "correction-needed", "not-applicable", "unknown")
 STANDINGS = {"working-rule", "settled"}
 ERROR_CODES = {
@@ -38,18 +56,19 @@ def _stop_process(process, sig):
         pass
 
 
-def _run(command):
+def _run(command, input_text=None):
     # The verified helper may start a native local history process. Keep its
     # descendants in the task-owned process group and retire that group on timeout.
     process = subprocess.Popen(
         command,
+        stdin=subprocess.PIPE if input_text is not None else subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
         start_new_session=os.name == "posix",
     )
     try:
-        stdout, stderr = process.communicate(timeout=TIMEOUT)
+        stdout, stderr = process.communicate(input=input_text, timeout=TIMEOUT)
     except (subprocess.TimeoutExpired, KeyboardInterrupt):
         _stop_process(process, signal.SIGTERM)
         try:
@@ -210,18 +229,27 @@ def execute(args):
             or not _uuid(args.receipt_id)
         ):
             return unavailable("invalid-scope-or-receipt")
-        command = [sys.executable, str(helper), "auto-compound"]
+        command = [
+            sys.executable,
+            "-I",
+            "-B",
+            "-c",
+            HELPER_ENTRY,
+            str(helper),
+            args.action,
+            "auto-compound",
+        ]
+        context = None
         if args.state_dir is not None:
             command += ["--state-dir", str(args.state_dir)]
         if args.action == "recall":
-            if not args.work.strip() or len(args.work.encode()) > 8192:
+            if not args.work.strip() or len(args.work.encode()) > MAX_WORK_BYTES:
                 return unavailable("invalid-work-context")
+            context = args.work
             command += [
                 "recall",
                 "--project",
                 str(project),
-                "--work",
-                args.work,
                 "--limit",
                 str(LIMIT),
                 "--receipt-id",
@@ -251,7 +279,7 @@ def execute(args):
             ]
             for lesson, version in cited:
                 command += ["--cited", f"{lesson}:{version}"]
-        result = _run(command)
+        result = _run(command, context)
         value = json.loads(result.stdout)
         if not isinstance(value, dict):
             return unavailable("invalid-contract")
@@ -281,12 +309,14 @@ def main():
     parser.add_argument("--receipt-id", required=True)
     parser.add_argument("--state-dir", type=Path)
     sub = parser.add_subparsers(dest="action", required=True)
-    recall = sub.add_parser("recall")
-    recall.add_argument("--work", required=True)
+    sub.add_parser("recall", help="Read the bounded work context from stdin")
     report = sub.add_parser("report")
     report.add_argument("--cited", action="append", default=[])
     report.add_argument("--outcome", choices=OUTCOMES, required=True)
-    print(json.dumps(execute(parser.parse_args()), sort_keys=True))
+    args = parser.parse_args()
+    if args.action == "recall":
+        args.work = sys.stdin.read(MAX_WORK_BYTES + 1)
+    print(json.dumps(execute(args), sort_keys=True))
     return 0
 
 

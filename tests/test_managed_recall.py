@@ -170,6 +170,21 @@ class ManagedRecallTests(unittest.TestCase):
         time.sleep(0.8)
         self.assertFalse(child_marker.exists())
 
+    def test_work_context_is_sent_via_stdin_not_process_arguments(self):
+        request = self.args(work="synthetic-context-canary")
+        original = mr._run
+        calls = []
+
+        def observe(command, input_text=None):
+            calls.append((command, input_text))
+            return original(command, input_text)
+
+        with patch("managed_recall._run", side_effect=observe):
+            self.assertEqual(mr.execute(request)["status"], "available")
+        command, context = calls[0]
+        self.assertNotIn(request.work, " ".join(command))
+        self.assertEqual(request.work, context)
+
     def test_invalid_project_and_dependency_fail_before_spawn(self):
         wrong = self.helper.with_name("unverified.py")
         wrong.write_text(FAKE_HELPER)
