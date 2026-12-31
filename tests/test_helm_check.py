@@ -470,6 +470,12 @@ class RunCommandTests(TempCase):
                                           "/opt/homebrew": self.brew})
         self.relocate("WINDOWS_SYSTEM_INSTALLS", {"C:/Program Files": self.programs})
         self.host = self.tmp / "usr" / "bin"
+        self.system = self.tmp / "bin"
+        self.system32 = self.tmp / "Windows" / "System32"
+        self.system.mkdir()
+        self.system32.mkdir(parents=True)
+        self.relocate_directories("SYSTEM_DIRECTORIES", {"/usr/bin": self.host, "/bin": self.system})
+        self.relocate_directories("WINDOWS_SYSTEM_DIRECTORIES", {"C:/Windows/System32": self.system32})
         self.links = self.brew / "bin"
         self.links.mkdir(parents=True)
         self.gh = self.place(self.host / "gh")
@@ -477,8 +483,15 @@ class RunCommandTests(TempCase):
     def relocate(self, name, prefixes):
         """Keep the shipped layouts, but move their system prefixes below the fixture directory."""
         shipped = getattr(hc, name, {})
-        moved = {str(target): shipped.get(prefix, ()) for prefix, target in prefixes.items()}
-        patcher = mock.patch.object(hc, name, moved, create=True)
+        self.replace(name, {str(target): shipped.get(prefix, ()) for prefix, target in prefixes.items()})
+
+    def relocate_directories(self, name, directories):
+        """Keep the shipped system directories, but move them below the fixture directory."""
+        shipped = getattr(hc, name, ())
+        self.replace(name, tuple(str(target) for path, target in directories.items() if path in shipped))
+
+    def replace(self, name, value):
+        patcher = mock.patch.object(hc, name, value, create=True)
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -511,6 +524,11 @@ class RunCommandTests(TempCase):
         run.assert_called_once()
         return run.call_args.args[0]
 
+    def child_path(self, command, *path, **options):
+        with self.environment(*path, **options) as run:
+            hc.run_command(command, 7)
+        return run.call_args.kwargs["env"]["PATH"].split(os.pathsep)
+
     def assert_refused(self, kind, command, *path, **options):
         with self.environment(*path, **options) as run, self.assertRaises(hc.CheckError) as ctx:
             hc.run_command(command, 7)
@@ -527,7 +545,8 @@ class RunCommandTests(TempCase):
         self.assertEqual(kwargs["timeout"], 7)
         self.assertIs(kwargs["stdin"], subprocess.DEVNULL)
         for name, value in (("GH_PROMPT_DISABLED", "1"), ("GH_NO_UPDATE_NOTIFIER", "1"), ("NO_COLOR", "1"),
-                            ("SYNTHETIC_SETTING", "kept"), ("PATH", str(self.host))):
+                            ("SYNTHETIC_SETTING", "kept"),
+                            ("PATH", os.pathsep.join((str(self.host), str(self.system))))):
             self.assertEqual(kwargs["env"][name], value)
 
     def test_launch_failures_are_classified(self):
@@ -552,6 +571,62 @@ class RunCommandTests(TempCase):
             with self.subTest(entry=str(entry)):
                 self.assert_refused("missing_tool", self.GH, entry)
         self.assertEqual(self.launched(self.GH, *entries, self.host)[0], str(self.gh))
+
+    def test_child_search_path_has_only_verified_and_system_directories(self):
+        git = self.place(self.brew / "Cellar" / "git" / "2.0.0" / "bin" / "git")
+        (self.links / "git").symlink_to(git)
+        planted = self.project / "bin"
+        self.place(planted / "git")
+        self.place(planted / "gh")
+        alias = self.tmp / "alias"
+        alias.symlink_to(planted, target_is_directory=True)
+        unverified = self.place(self.tmp / "unverified" / "git").parent
+        entries = ("", ".", "bin", planted, alias, self.tmp / "absent", unverified, self.links, self.host)
+        self.assertEqual(self.child_path(self.GH, *entries),
+                         [str(git.parent), str(self.host), str(self.system)])
+        self.assertEqual(self.child_path(self.GH, self.host, cwd=self.system), [str(self.host)])
+
+    def test_child_search_path_omits_directories_with_unverified_tools(self):
+        git = self.place(self.brew / "Cellar" / "git" / "2.0.0" / "bin" / "git")
+        (self.links / "git").symlink_to(git)
+        self.place(git.with_name("gh"), b"#!/bin/sh\n")
+        self.assertEqual(self.child_path(self.GH, self.links, self.host), [str(self.host), str(self.system)])
+        self.place(self.host / "git", b"#!/bin/sh\n")
+        self.assertEqual(self.child_path(self.GH, self.host), [str(self.system)])
+        self.system.rmdir()
+        self.assert_refused("unsupported_tool", self.GH, self.host)
+
+    def test_marketplace_refresh_needs_a_verified_git_and_queries_do_not(self):
+        codex = self.place(self.home / ".local" / "bin" / "codex")
+        self.assertEqual(self.launched(list(LIST), codex.parent), [str(codex), *LIST[1:]])
+        self.assert_refused("missing_tool", list(UPGRADE), codex.parent)
+        git = self.place(self.local / "bin" / "git", b"#!/bin/sh\n")
+        self.assert_refused("unsupported_tool", list(UPGRADE), codex.parent, git.parent)
+        self.place(git)
+        shadow = self.place(git.with_name("gh"), b"#!/bin/sh\n")
+        self.assert_refused("unsupported_tool", list(UPGRADE), codex.parent, git.parent)
+        self.assertEqual(self.launched(list(LIST), codex.parent, git.parent), [str(codex), *LIST[1:]])
+        shadow.unlink()
+        self.assertEqual(self.child_path(list(UPGRADE), codex.parent, git.parent),
+                         [str(git.parent), str(self.host), str(self.system)])
+
+    def test_child_environment_drops_execution_overrides_and_keeps_authentication(self):
+        removed = ("GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
+                   "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_CONFIG", "GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_0",
+                   "GIT_CONFIG_VALUE_0", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM",
+                   "GIT_EXEC_PATH", "GIT_TEMPLATE_DIR", "GIT_SSH", "GIT_SSH_COMMAND", "GIT_PROXY_COMMAND",
+                   "GIT_ASKPASS", "SSH_ASKPASS", "GIT_EDITOR", "GIT_SEQUENCE_EDITOR", "GIT_PAGER",
+                   "GIT_EXTERNAL_DIFF", "DEVELOPER_DIR", "NODE_OPTIONS", "NODE_PATH")
+        kept = ("GH_TOKEN", "GITHUB_TOKEN", "GH_CONFIG_DIR", "SSH_AUTH_SOCK", "GIT_AUTHOR_NAME",
+                "GIT_COMMITTER_EMAIL", "GIT_CONFIG_NOSYSTEM", "NODE_EXTRA_CA_CERTS")
+        with mock.patch.dict(os.environ, {name: "synthetic" for name in (*removed, *kept)}), \
+                self.environment(self.host) as run:
+            hc.run_command(self.GH, 7)
+        env = run.call_args.kwargs["env"]
+        self.assertEqual([name for name in removed if name in env], [])
+        self.assertEqual([name for name in kept if env.get(name) != "synthetic"], [])
+        self.assertEqual(env["HOME"], str(self.home))
+        self.assertEqual(env["GIT_TERMINAL_PROMPT"], "0")
 
     def test_unsafe_link_targets_are_refused(self):
         link = self.links / "gh"
@@ -626,6 +701,7 @@ class RunCommandTests(TempCase):
         self.assertEqual(self.launched(self.GIT, link.parent, windows=True), [str(native), "status"])
         gh = self.place(self.programs / "GitHub CLI" / "gh.exe", self.NATIVE_WINDOWS)
         self.assertEqual(self.launched(self.GH, gh.parent, windows=True), [str(gh), "api", "x"])
+        self.assertEqual(self.child_path(self.GH, gh.parent, windows=True), [str(gh.parent), str(self.system32)])
         unverified = self.place(self.tmp / "apps" / "gh.exe", self.NATIVE_WINDOWS)
         self.assert_refused("unsupported_tool", self.GH, unverified.parent, windows=True)
         self.assert_refused("missing_tool", self.GH, self.host, windows=True)

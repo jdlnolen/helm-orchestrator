@@ -11,6 +11,7 @@ and reverifies the installed package against the same pinned evidence.
 Every external call is an argument array with a bounded timeout and no shell. It
 starts an absolute tool from a supported host installation, never a project copy.
 A tool in any other location is reported as unsupported and is not started.
+Programs that the tool starts by name get a search path of verified directories.
 Downloaded files are hashed, never executed or imported.
 
 Exit codes: 0 ready/updated, 1 error/failed, 2 outdated, 3 unknown,
@@ -20,7 +21,7 @@ Exit codes: 0 ready/updated, 1 error/failed, 2 outdated, 3 unknown,
 import sys
 
 if __name__ == "__main__" and not sys.flags.isolated:
-    raise SystemExit("Run Helm freshness checks with python3 -I -B.")
+    raise SystemExit("Run Helm freshness checks with an absolute path to a trusted Python and -I -B.")
 
 import argparse
 import fnmatch
@@ -62,6 +63,21 @@ LIST_ARGS = ("codex", "plugin", "list", "--marketplace", MARKETPLACE, "--json")
 MARKETPLACES_ARGS = ("codex", "plugin", "marketplace", "list", "--json")
 
 HOST_TOOLS = frozenset({"codex", "gh", "git"})
+# Tools that a launched tool can start by name. Only a marketplace refresh requires one.
+CHILD_TOOLS = ("git", "gh")
+REQUIRED_CHILD_TOOLS = {UPGRADE_ARGS: ("git",)}
+SYSTEM_DIRECTORIES = ("/usr/bin", "/bin")
+WINDOWS_SYSTEM_DIRECTORIES = ("C:/Windows/System32",)
+# Inherited settings that make Git or Node run other programs, or use another repository
+# or configuration. DEVELOPER_DIR selects the program behind the macOS /usr/bin/git.
+EXECUTION_OVERRIDES = frozenset({
+    "GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_CONFIG", "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS",
+    "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_EXEC_PATH", "GIT_TEMPLATE_DIR", "GIT_SSH",
+    "GIT_SSH_COMMAND", "GIT_PROXY_COMMAND", "GIT_ASKPASS", "SSH_ASKPASS", "GIT_EDITOR",
+    "GIT_SEQUENCE_EDITOR", "GIT_PAGER", "GIT_EXTERNAL_DIFF", "DEVELOPER_DIR", "NODE_OPTIONS", "NODE_PATH",
+})
+EXECUTION_OVERRIDE_PREFIXES = ("GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_")
 WINDOWS = os.name == "nt"
 PROJECT_MARKERS = (".git", "AGENTS.md", "CLAUDE.md")
 # ELF, 64-bit Mach-O and universal Mach-O images. Windows images start with MZ.
@@ -295,6 +311,38 @@ def launch_directory(executable: str, roots: list[Path]) -> str:
     return str(directory)
 
 
+def child_search_path(roots: list[Path], required: tuple[str, ...]) -> str:
+    """Build PATH for the launched tool from verified tool directories and system directories.
+
+    The inherited PATH only selects a verified tool. A directory that holds an unverified
+    file under a child tool's name is left out, so a name lookup cannot select that file.
+    """
+    candidates = []
+    for name in CHILD_TOOLS:
+        try:
+            candidates.append(Path(resolve_tool(name, roots)[0]).parent)
+        except CheckError:
+            if name in required:
+                raise
+    candidates += [Path(entry) for entry in (WINDOWS_SYSTEM_DIRECTORIES if WINDOWS else SYSTEM_DIRECTORIES)]
+    kept: list[str] = []
+    found: set[str] = set()
+    for candidate in candidates:
+        try:
+            directory = candidate.resolve(strict=True)
+            if str(directory) in kept or _inside(directory, roots):
+                continue
+            tools = [name for name in CHILD_TOOLS if _launch_form(directory, name, roots)]
+        except (CheckError, OSError, RuntimeError):
+            continue
+        kept.append(str(directory))
+        found.update(tools)
+    # An empty PATH can mean the working directory, so it is not a safe fallback.
+    if not kept or not found.issuperset(required):
+        raise CheckError("unsupported_tool", "no verified search path is available for the programs the tool starts")
+    return os.pathsep.join(kept)
+
+
 def run_command(args: list[str], timeout: int) -> tuple[int, str, str]:
     """Run a logical tool command from a verified host path; return (returncode, stdout, stderr)."""
     if args[0] not in HOST_TOOLS:
@@ -302,7 +350,11 @@ def run_command(args: list[str], timeout: int) -> tuple[int, str, str]:
     roots = project_roots()
     launch = resolve_tool(args[0], roots)
     cwd = launch_directory(launch[0], roots)
-    env = dict(os.environ, GH_PROMPT_DISABLED="1", GH_NO_UPDATE_NOTIFIER="1", NO_COLOR="1")
+    search_path = child_search_path(roots, REQUIRED_CHILD_TOOLS.get(tuple(args), ()))
+    env = {key: value for key, value in os.environ.items()
+           if key not in EXECUTION_OVERRIDES and not key.startswith(EXECUTION_OVERRIDE_PREFIXES)}
+    env.update(PATH=search_path, GH_PROMPT_DISABLED="1", GH_NO_UPDATE_NOTIFIER="1",
+               GIT_TERMINAL_PROMPT="0", NO_COLOR="1")
     try:
         proc = subprocess.run(
             [*launch, *args[1:]],
