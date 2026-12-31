@@ -158,8 +158,8 @@
     },
     {
       "path": "skills/helm/references/dependency-preflight.md",
-      "sha256": "56bef0c533dfcff8f6affa2f7e41cbbadb6e826be57460a193ce8d13b1e6504f",
-      "size": 5645
+      "sha256": "e6a1f2eb52524b2b1c09b2f6d4ca714e29e7132d35f4e68bd2a1b1eeb35a5cfd",
+      "size": 5883
     },
     {
       "path": "skills/helm/references/document-review.md",
