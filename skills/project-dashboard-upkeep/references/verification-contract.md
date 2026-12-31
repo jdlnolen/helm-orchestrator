@@ -8,6 +8,8 @@ Bind carried-forward engineering results to their actual source snapshot, releva
 
 For human review, apply [the document review contract](../../helm/references/document-review.md). Bind reviewed or endorsed state to exact text and explicit human evidence. Keep proposed, saved, accepted, human-reviewed, and execution-authorized states separate. A changed scope cannot retain its earlier endorsement.
 
+Prefer applicable source-bound evidence for a status refresh. Before any executable check, apply [the shared execution prerequisite](../../model-handoff/SKILL.md#establish-worker-execution-containment). A documented command or receipt does not establish source trust or execution authority. Without required containment, retain the check as not run, name the missing control, and keep any project publication hold.
+
 Use explicit outcomes: passed, failed, not run and unknown. A review with no findings is not test execution. A zero process exit is not acceptance evidence. Planned checks are not results. Preserve expected-failure outcomes without relabeling them as production success.
 
 Check that the current step recap agrees with chat and the project record. Compare its result, next action, and reason. Record whether the live version or a pending refresh carries that recap.

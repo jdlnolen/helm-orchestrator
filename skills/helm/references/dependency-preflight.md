@@ -18,7 +18,7 @@ Use actual client registration and enabled-state metadata. Prefer a scoped marke
 | Compound Writing | Follow [Writing's client-specific check](compound-writing.md#verify-before-use). |
 | Compound Mathematics | Follow [the mathematics check](compound-mathematics.md). |
 | Folder Agent | Use its installed `check-latest` and its declared integrity limits. |
-| X-ray and project-local skills | Resolve their documented source, revision and selected files. Record an unversioned local source explicitly. |
+| X-ray and project-local skills | Use the verified client installation by default. Select a project copy only with applicable explicit authority for its exact source, verified provenance and current file hashes. Recording an unversioned local source does not authorize its instructions or code. Apply [the X-ray source rule](x-ray.md#establish-the-map-before-changes) and [the shared execution prerequisite](../../model-handoff/SKILL.md#establish-worker-execution-containment). |
 | OpenAI Daybreak and Anthropic Claude Security | For the final security gate, verify both independent provider scan services, their current contracts and exact-candidate scope. See [the security sweep](security-sweep.md#select-the-two-provider-services). |
 | Claude Security Guidance | Before Claude writes, verify the actual Claude Code plugin inventory, official marketplace revision and applicable native hook contract. These hooks are an additional safeguard. See [Security Guidance](security-sweep.md#keep-security-guidance-as-an-additional-safeguard). |
 | Sites and other managed packages | Read the active host-supplied contract and supported provider metadata. Record provider-managed freshness when upstream comparison is not exposed. |

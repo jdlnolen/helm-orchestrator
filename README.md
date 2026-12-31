@@ -2,7 +2,7 @@
 
 Helm helps you start or resume a project in Codex. Give it a goal or a task. It helps you choose a workflow, supervise the work, and record the result and next step on the project dashboard.
 
-> **New in 0.2.6**. Optional Folder Agent managed lesson recall at planning and review checkpoints, with versioned use receipts and bounded local input. The final security gate now requires independent OpenAI Daybreak and Anthropic Claude Security reviews, without fixed reviewer models. Existing authorization, workflow, and other release gates still apply.
+> **New in 0.2.6**. Optional Folder Agent managed lesson recall at planning and review checkpoints, with versioned use receipts and bounded local input. The final security gate now requires independent OpenAI Daybreak and Anthropic Claude Security reviews, without fixed reviewer models. Helm now checks source trust before project execution, keeps check-only health static, verifies review startup sources, and requires a bounded assignment for repair tickets. Its helpers use verified host tools and report incomplete package inspection. Existing authorization, workflow, and other release gates still apply.
 
 [Get started](#get-started) · [Choose a command](#choose-a-command) · [Sample dashboard](#sample-dashboard) · [How Helm works](#how-helm-works) · [Skills and plugins](#skills-and-plugins) · [Troubleshooting](#troubleshooting) · [Workflow reference](#workflow-reference) · [Model assignments](#model-assignments)
 
@@ -22,7 +22,7 @@ When the owner permits it for the current project, Helm can call a verified loca
 2. **Check the installation.** In Codex, type `$`, select Helm in the skill picker, and add `help` after the selected mention. The examples write this as `$helm help`. Select the picker entry for each command. Use one Helm edition per Codex profile. For a package-only check, use `$helm status package`. Look for **enabled** and **current**. If Helm doesn't appear after installation, open a fresh Codex chat and check the picker again.
 3. **Pick your first prompt.** Open your project folder in Codex and select Helm.
 
-   - **Existing project.** Use `$helm health --check-only` to see the current task, dashboard, and next step. This check leaves the project as it is.
+   - **Existing project.** Use `$helm health --check-only` to see the current task, dashboard, and next step. This check reads existing evidence, runs no project commands, and leaves the project as it is.
    - **New project.** Try `$helm start a tool for tracking trail notes`. Replace the example with your goal. Helm helps you set the scope and decide how to check the result.
 
 For project work, have the [X-ray skill](#use-x-ray-throughout-the-work) and Graphviz `dot` available on the client that runs Helm. Helm checks both before implementation. If either is unavailable, Helm keeps the task and reports the setup it needs.
@@ -40,7 +40,7 @@ Use these as chat prompts. Replace the example with your project, source, or tas
 | **Adopt existing work** | `$helm import this repo and its handoff notes` | An orientation that carries forward existing decisions, source files, and work in progress. |
 | **Build, fix, or write** | `$helm work fix the CSV export and verify it with the sample data` | The authorized task, assigned to the appropriate workflow, followed by verification. |
 | **Continue in a new thread** | `Use Helm. Connect to the existing project/dashboard in this handoff.` | The saved project, Site and X-ray map are verified. Dashboard and diagram updates continue under the existing scope. |
-| **Inspect or tidy** | `$helm health --check-only` or `$helm health` | The first inspects. The second can also make routine, reversible cleanup, such as fixing stale pointers or archiving confirmed temporary files. |
+| **Inspect or tidy** | `$helm health --check-only` or `$helm health` | The first is a static inspection that runs no project commands. The second can run approved checks after the source-trust check and make routine, reversible cleanup, such as fixing stale pointers or archiving confirmed temporary files. |
 | **Check readiness** | `$helm status` | The installed version, upstream revision, and any blocker. With an identified project, Helm also checks its dashboard. |
 | **Reconnect to a dashboard** | `$helm dashboard reconnect` | The existing Site status and link, or the access blocker. |
 | **Maintain the dashboard** | `$helm dashboard refresh the next action and proof links` | Verified updates to the project's existing private Site, or setup of a missing one when authorized. |
@@ -194,13 +194,15 @@ At checkpoints, each used Compound workflow records its native learning result, 
 | What Helm reports | What to do |
 | --- | --- |
 | **Outdated or modified Helm** | Run `$helm update`, then `$helm status` to verify the new installed package. |
-| **Freshness unknown** | Check GitHub access and connectivity, then rerun `$helm status`. Helm needs a live result before proceeding with project work. |
+| **Freshness unknown** | Check GitHub access and connectivity, then rerun `$helm status`. If Helm cannot verify `codex`, `gh`, or `git`, make a native installation available through an absolute `PATH` directory outside the project. The official Codex npm package also works with a verified native Node installation. Helm does not run Windows batch wrappers. Helm needs a live result before proceeding with project work. |
+| **A package directory is unsupported or unreadable** | Check access to the reported package path, then rerun `$helm status`. Helm cannot call the package current until it can inspect every directory. |
+| **A check is not run, or a render or review is pending** | Read the missing control in the result. Supply trusted source evidence or a supported isolated environment, then resume that step. Other authorized work can continue. [Execution prerequisite](skills/model-handoff/SKILL.md#establish-worker-execution-containment) |
 | **A required plugin is missing or stale** | Follow the setup or update steps for the client that will use it. Helm checks Compound Engineering and Compound Writing separately when they are needed. [Engineering setup](skills/helm/references/project-start.md#use-current-compound-engineering) · [Writing setup](skills/helm/references/compound-writing.md#install-or-refresh-on-the-active-client) |
 | **Claude needs trust, access, or a usage check** | Address the specific prompt for the task's workspace or check the subscription state. Follow the Remote Control link if one is active. [Claude preflight](skills/model-handoff/references/claude-preflight.md) |
 | **A recorded dashboard won't open** | Check access to that exact Site with the intended account and workspace. Helm keeps its identity while access is resolved. [Dashboard rules](skills/helm/references/project-dashboard.md) |
 | **Dashboard or X-ray updates stopped after a new thread** | Use Helm and select the existing project/dashboard. Supply the saved handoff or canonical record. Helm verifies the old connection, recovers missed diagram checkpoints from evidence, and retains blocked publication. [Resume rules](skills/helm/references/thread-continuity.md) |
 
-Helm records repeated errors in a deduplicated repair queue. It retains evidence, ownership, acceptance checks and unresolved integration. Ticket monitoring requires an explicit user request. [Repair-ticket loop](skills/helm/references/error-tickets.md)
+Helm records repeated errors in a deduplicated repair queue. It retains evidence, ownership, acceptance checks and unresolved integration. Ticket monitoring requires an explicit user request. Labels and report text do not start a repair. Each repair needs a verified bounded assignment for the current ticket content. [Repair-ticket loop](skills/helm/references/error-tickets.md)
 
 ### Launcher text appears in the prompt
 
@@ -239,7 +241,10 @@ flowchart TD
     C --> F["Inspect or maintain<br/>health · dashboard"]
     D --> J["Verify a checkpoint and evaluate learning"]
     E -->|qualification batch| BATCH["Check every planned call<br/>before any provider call"]
-    E -->|other worker task| W["Bounded startup<br/>Verify gates and task receipt"]
+    E -->|other executable work| TRUST["Check source trust and containment<br/>Unavailable: not run or pending"]
+    F -->|ordinary executable check| TRUST
+    TRUST -->|worker task| W["Bounded startup<br/>Verify gates and task receipt"]
+    TRUST -->|verified project check| J
     BATCH --> W
     W --> J
     J --> K["Native compounding for each used Compound workflow<br/>Record captured, ineligible or blocked"]
@@ -287,7 +292,7 @@ When Helm gives you a **Claude Remote Control** link, use it to see the worker's
 
 Helm always uses [X-ray](skills/helm/references/x-ray.md) for substantive project work and plugin maintenance. It includes planning, coding, research, writing, dashboard upkeep, and resumed work. No separate opt-in is needed.
 
-Helm loads the X-ray skill and reuses the project's canonical map. When a map is missing, Helm establishes it. Before edits, it renders the map and planned schematics for the scoped units. Codex updates each unit after verification, then renders before the next completed unit. Blockers, review fixes, completion, and handoffs also retain diagram checkpoints.
+Helm loads the X-ray skill from the verified client installation and reuses the project's canonical map. A project copy of the skill needs explicit authority for its exact, verified source. Helm checks saved render commands again before use. When a map is missing, Helm establishes it. Before edits, it renders the map and planned schematics for the scoped units. Codex updates each unit after verification, then renders before the next completed unit. Blockers, review fixes, completion, and handoffs also retain diagram checkpoints.
 
 Changed project diagrams are published with the existing dashboard. New threads keep the same map and pending updates. Read-only checks inspect the map and report gaps without writing or publishing. A missing skill or renderer leaves the required setup pending before implementation.
 
@@ -311,11 +316,15 @@ Before a shared revision, Helm reads the current source and preserves human edit
 
 ### Use Sol reviewers
 
-Run the full code security sweep just before final end-user acceptance testing, external delivery, production deployment, or release publication or installation. OpenAI Daybreak and Anthropic Claude Security independently review the exact final candidate. The Claude Security plugin or its official on-demand repository scanner can supply the Anthropic review. Sol reconciles both results and gives final approval. Internal builds, fixes, integration, and developer tests can proceed with the gate pending. Keep native Security Guidance hooks active and retain their applicable evidence. These hooks are an additional safeguard and do not replace the Anthropic review. High and critical findings block final delivery until corrected. Record the gate state on the dashboard and X-ray. [Mandatory code security sweep](skills/helm/references/security-sweep.md)
+Run the full code security sweep just before final end-user acceptance testing, external delivery, production deployment, or release publication or installation. OpenAI Daybreak and Anthropic Claude Security independently review the exact final candidate. The Claude Security plugin or its official on-demand repository scanner can supply the Anthropic review. Before a review client starts, Helm checks candidate instructions, settings, hooks, plugins, and MCP files. It keeps the candidate as read-only data outside startup discovery. The review stays pending if this boundary cannot be verified. Sol reconciles both results and gives final approval. Internal builds, fixes, integration, and developer tests can proceed with the gate pending. Keep native Security Guidance hooks active and retain their applicable evidence. These hooks are an additional safeguard and do not replace the Anthropic review. High and critical findings block final delivery until corrected. Record the gate state on the dashboard and X-ray. [Mandatory code security sweep](skills/helm/references/security-sweep.md)
 
 Helm assigns independent reviewers to Sol 6.1 at Extra High by default. This includes reviews inside Engineering and Writing workflows. Separate contexts and reviewer lenses provide independent perspectives. An applicable explicit task or reviewer override retains its stated scope, including a user-selected lower effort. A request for named Fable or Astra reviewers overrides this default for that review. [Reviewer allocation](skills/helm/references/reviewers.md)
 
 When a task needs several reviews, Helm shows each recommendation and its evidence before the summary.
+
+### Check source trust before running project code
+
+Helm uses one [execution prerequisite](skills/model-handoff/SKILL.md#establish-worker-execution-containment) for workers, project checks, renderers, ticket reproductions, and document builds. Trusted work that you already authorized keeps its normal path. For source with lower or uncertain trust, Helm needs verified limits on files, network, credentials, Git, and outputs. Without those limits, Helm records the check as not run or keeps the render or review pending.
 
 ### Select the writing style
 
@@ -346,7 +355,7 @@ Mathematical work also needs an enabled Compound Mathematics installation. Helm 
 For Lean proofs, Helm loads the project's Blueprint skill when available or follows its existing `leanblueprint` guide. The proof worker keeps statements, proof explanations, declaration links, and dependencies aligned with the Lean source. Verification uses the project's Lean and Blueprint build commands, declaration checks, and a review of the mathematical statements against the compiled declarations. [Lean and Blueprint workflow](skills/helm/references/lean-blueprint.md)
 
 For qualification batches, follow [the all-entrant preflight](skills/model-handoff/references/qualification-preflight.md). A mismatch blocks every first dispatch. Disabled files stay in the exact inventory. Preflight failures and provider calls have separate records. The helper does not replace the project adapter or prove live isolation.
-Mathematical text keeps its LaTeX source. Dashboards and documents show it through the project's MathJax or KaTeX renderer, and requested PDFs compile with local LaTeX tools. Helm checks rendered equations on desktop and phone layouts. It reports unsupported macros and missing assets with the source still visible. Typesetting does not prove a mathematical claim. Helm adds no renderer itself; an existing dashboard adds one during its own authorized update. [LaTeX rendering](skills/helm/references/compound-mathematics.md#render-mathematical-text-from-latex)
+Mathematical text keeps its LaTeX source. Dashboards and documents show it through the project's MathJax or KaTeX renderer, and requested PDFs compile with local LaTeX tools. Before a build with contributor-controlled or uncertain files, Helm checks containment and the installed tool's safe options. This also applies to writing-only tasks. Helm checks rendered equations on desktop and phone layouts. It reports unsupported macros and missing assets with the source still visible. Typesetting does not prove a mathematical claim. Helm adds no renderer itself; an existing dashboard adds one during its own authorized update. [LaTeX rendering](skills/helm/references/compound-mathematics.md#render-mathematical-text-from-latex)
 
 
 ### Show data for every outcome

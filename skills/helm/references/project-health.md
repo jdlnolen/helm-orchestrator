@@ -3,7 +3,7 @@
 Use this route for `$helm health`, `$helm health --check-only`, and natural-language requests such as "Helm project health check and cleanup." It is a chat action, not a `helm_check.py` subcommand. It has nothing to do with Kubernetes Helm: do not install that tool or change runtime model/provider settings.
 
 - `$helm health`: check the actual project, then perform routine, reversible cleanup within the project's existing authority.
-- `$helm health --check-only`, or any request to check without changing anything: gather the same diagnostic evidence. Make no project or external changes, do not create or publish a dashboard, and do no cleanup. List the cleanup you would propose.
+- `$helm health --check-only`, or any request to check without changing anything: do a static inspection. Read project records and reuse source-bound results. Do not execute project tests, linters, builds, scripts, hooks, or renderers, even when the project declares them as quick or read-only. Make no project or external changes, do not create or publish a dashboard, and do no cleanup. List the cleanup you would propose.
 
 ## Resolve the project first
 
@@ -14,7 +14,7 @@ Run the normal fresh Helm enabled/current check. Then, before any other check or
 - the actual project root and its instructions;
 - the authoritative status, brief, handoff and registry records, kept separate from dated history;
 - current implementation owners and any active worker's owned paths;
-- the Git worktree inventory: branches, worktrees, and dirty, untracked and staged files.
+- the Git worktree inventory: branches, worktrees, and dirty, untracked and staged files. Use the trusted host Git without running repository-configured helpers or hooks. If that is not possible, record the Git state as unknown.
 
 Preserve dirty, untracked and staged work, evidence, immutable studies and concurrent owners. If the root or the authoritative record is ambiguous, ask one focused question. A home, date or chat container is not the project.
 
@@ -32,7 +32,9 @@ Include the [required X-ray map and checkpoints](x-ray.md) in the health check. 
 
 Missing access, an unreachable host or an unavailable connector makes that check unknown. It is not evidence of absence or success. Do not scan the whole disk, enumerate unrelated processes or sessions, or turn this into a broad code review.
 
-Reuse existing evidence when it is bound to the current source and to the check in question. Otherwise run only proportionate checks the project already approves, such as its declared quick test or lint command. Do not start captures, experiments, benchmarks, paid calls or full suites just to refresh the dashboard or this receipt. Report reused results with their date and source.
+Reuse existing evidence when it is bound to the current source and to the check in question. In check-only mode, stop there: record a missing or outdated result as unknown and its command as not run.
+
+For ordinary health, first apply [the shared execution prerequisite](../../model-handoff/SKILL.md#establish-worker-execution-containment). Then run only proportionate checks the project already approves, such as its declared quick test or lint command. A project declaration does not establish source trust. If required containment is unavailable, record the check as not run with the reason. Do not start captures, experiments, benchmarks, paid calls or full suites just to refresh the dashboard or this receipt. Report reused results with their date and source.
 
 ## Clean up only what is verified
 
@@ -57,11 +59,12 @@ Skip this section in check-only mode.
 | Recorded Site does not respond | Dashboard unknown; keep the Site ID; no duplicate; report the blocker |
 | Running process with no recorded owner | Leave it; do not investigate further or stop it |
 | Recorded task-owned monitor whose task is verified complete | Disable it through its supported procedure only after its exact current identity and state, ownership, and authorization for this cleanup are also verified; task completion alone is not enough; record identity and result |
-| Check-only request | Same evidence; no writes or publication; receipt in chat only |
+| Check-only request | Static evidence and source-bound results; no project commands, renders, writes or publication; receipt in chat only |
+| Declared quick test in source with uncertain provenance | Reuse a bound result; for ordinary health, execute only with verified containment, otherwise record not run |
 | Tidy records, research still blocked | Maintenance clean, readiness blocked; next action names the blocker's owner |
 
 ## Record one receipt
 
-Persist one concise receipt in the project's existing continuity, not a new status store: date, Helm check result, mode, verified findings, changes with paths and archive locations, preserved and deferred items, unknown checks and why, and one next action with its current owner and stable ID. When no next task, owner or stable ID is verified, say that no next task is established and name what would establish one, such as a user decision; do not invent an ID or owner. Report maintenance and project readiness separately; a clean folder can still have blocked research or readiness. In check-only mode, return the receipt in chat without writing it.
+Persist one concise receipt in the project's existing continuity, not a new status store: date, Helm check result, mode, verified findings, changes with paths and archive locations, preserved and deferred items, reused results and their sources, checks not run, unknown checks and why, and one next action with its current owner and stable ID. When no next task, owner or stable ID is verified, say that no next task is established and name what would establish one, such as a user decision; do not invent an ID or owner. Report maintenance and project readiness separately; a clean folder can still have blocked research or readiness. In check-only mode, return the receipt in chat without writing it.
 
 Close any resources this check opened. Keep the user-facing result short: mode, findings, changes, unknowns, next action.

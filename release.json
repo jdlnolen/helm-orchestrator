@@ -38,8 +38,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "6511ea07b569de7b2fbe9bdba7f42a471789c12ad16e9ffdb76acc83c8fc9ff6",
-      "size": 42056
+      "sha256": "ceffe159a706bb195c0ab9ab478a5fc01bd3a51bb7e14c8adb0f8efa5822dee1",
+      "size": 44675
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -118,8 +118,8 @@
     },
     {
       "path": "skills/helm/SKILL.md",
-      "sha256": "f109d5a256efc8e88d9fe183e9f1967d3596f5601ee0c20998270d2a4f6ce583",
-      "size": 21535
+      "sha256": "db4de7ce67091fe5f6e9f2a7464d0d7e0bcb4ca2d6209d1329057a7b76753454",
+      "size": 22122
     },
     {
       "path": "skills/helm/agents/openai.yaml",
@@ -128,13 +128,13 @@
     },
     {
       "path": "skills/helm/references/compound-mathematics.md",
-      "sha256": "5438f39096f82f2267fb58527e8aeaa1b1816f5f4b80f1b76bcaa3b25f80046b",
-      "size": 6326
+      "sha256": "89dc466639d7845b494cd46fe5d0e842e71b657cea242b6ead470f34167c7084",
+      "size": 7405
     },
     {
       "path": "skills/helm/references/compound-writing.md",
-      "sha256": "b911aedcb09f47d37b2faf778cd58a7e6f4d543393804cd088357af456592e3a",
-      "size": 9904
+      "sha256": "7ca430e8853e08fd883746d059e333954c320d4067b4b6f7e4dfd6e37dad8c66",
+      "size": 10346
     },
     {
       "path": "skills/helm/references/dashboard-layouts.css",
@@ -158,8 +158,8 @@
     },
     {
       "path": "skills/helm/references/dependency-preflight.md",
-      "sha256": "e6a1f2eb52524b2b1c09b2f6d4ca714e29e7132d35f4e68bd2a1b1eeb35a5cfd",
-      "size": 5883
+      "sha256": "a6d03ef0a5e2789abe9c236b7325bf9b04bfacc6b43cb4398435b744e11f617e",
+      "size": 6218
     },
     {
       "path": "skills/helm/references/document-review.md",
@@ -203,8 +203,8 @@
     },
     {
       "path": "skills/helm/references/project-health.md",
-      "sha256": "e93e8feeee66c30e716326000712ec3863a6aa485680c3da682eadd6ce76641b",
-      "size": 8078
+      "sha256": "db27f1d84334d6fe459484e455d20155d66b4d4188f6ee797dcbe3321e59d29d",
+      "size": 9049
     },
     {
       "path": "skills/helm/references/project-repository.md",
@@ -223,8 +223,8 @@
     },
     {
       "path": "skills/helm/references/security-sweep.md",
-      "sha256": "89057ddc9648561c4c2ac118d5d2de283d0114ee17790d7a4485a6abc8a97266",
-      "size": 19419
+      "sha256": "d2d614c642dab441d8b7fb9d354dfe8918588d113b29ef79cf8f47596abde286",
+      "size": 21942
     },
     {
       "path": "skills/helm/references/terminal-approvals.md",
@@ -253,13 +253,13 @@
     },
     {
       "path": "skills/helm/references/x-ray.md",
-      "sha256": "837056b4fb297c955a4673454764e16deccdb33a1bf7fb28a83c04ec889a056d",
-      "size": 4613
+      "sha256": "eb62924935c158bc42289b044df14bbee3ceef68877bcc393e7ba55c97d25561",
+      "size": 5358
     },
     {
       "path": "skills/model-handoff/SKILL.md",
-      "sha256": "0efb4eab1a1bb2a8a7e040c390207b16b618306f9997b1d71a5ec7064233e918",
-      "size": 27199
+      "sha256": "1f9f089fd40a32a43b858133edc308710ecb0ed0ed1062454807df5a411e27a4",
+      "size": 28772
     },
     {
       "path": "skills/model-handoff/agents/openai.yaml",
@@ -298,8 +298,8 @@
     },
     {
       "path": "skills/project-dashboard-upkeep/SKILL.md",
-      "sha256": "d29f447e6a04764330015506b13c2996b0323fb3a0e4f86ac20e75c405e2362c",
-      "size": 13343
+      "sha256": "1b7f429a6bb315364aa40953f1807fbb413f2ed468f196af0bf25596ae27db8c",
+      "size": 13727
     },
     {
       "path": "skills/project-dashboard-upkeep/agents/openai.yaml",
@@ -308,8 +308,8 @@
     },
     {
       "path": "skills/project-dashboard-upkeep/references/verification-contract.md",
-      "sha256": "193d858e79792db21dfa8964ae8074ade00691bb700958248015ec07212bdcc4",
-      "size": 3423
+      "sha256": "c6660f8cb829596f02d0c076b373a02c64427858fd2dbc347abdfee5629d9720",
+      "size": 3839
     },
     {
       "path": "tests/test_handoff_audit.py",
