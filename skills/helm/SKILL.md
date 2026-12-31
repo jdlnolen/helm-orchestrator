@@ -73,7 +73,7 @@ For every new coding task routed through Helm, run the [host-first Claude Code c
 
 Before a route executes project-defined code, configuration, checks, renderers, or document builds, apply [the shared execution prerequisite](../model-handoff/SKILL.md#establish-worker-execution-containment). Keep the normal path for trusted, already-authorized work. For lower-trust or uncertain source without verified containment, record the check as not run or the render or review as pending. Check-only health executes no project command.
 
-Before the first Git command in an imported repository or a repository with uncertain provenance, apply [the Git check](../model-handoff/SKILL.md#check-git-helpers-before-you-run-git). Apply it on `start`, `import`, `work`, `health`, and resume, and before you stage, commit, or push.
+Before the first Git command in an imported repository or a repository with uncertain provenance, apply [the Git check](../model-handoff/SKILL.md#check-git-helpers-before-you-run-git). Apply it on `start`, `import`, `work`, `health`, and resume, and before you fetch, stage, commit, or push. It also covers Git network settings and every push destination.
 
 ## Require a code security sweep
 
