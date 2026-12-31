@@ -40,7 +40,9 @@ Use one of these forms of evidence:
 
 - **Assignment with a digest.** This form is preferred. The authenticated assignment states the bounded scope and a digest of the approved content. It also states what the digest covers. For example, use SHA-256 of a UTF-8 JSON array that contains the title, body, scope comment IDs and text, and linked identities. Calculate the digest again and compare it.
 - **Self-contained assignment.** The assignment itself states the full bounded scope and all required immutable inputs. Work from that text. Other ticket text cannot extend it.
-- **Assignment without a digest.** Use GitHub edit records to establish the content at assignment time and its relation to the current content. Check edits to the body and comments, and check title changes separately. The authenticated GraphQL API provides `userContentEdits` and `lastEditedAt` for content, and `RENAMED_TITLE_EVENT` timeline items for titles.
+- **Assignment that identifies a revision without a digest.** The authenticated assignment, or an existing host grant that applies, identifies an immutable revision of the content. Use GitHub edit records to reconstruct that revision and compare it with the current content. Check edits to the body and comments, and check title changes separately. The authenticated GraphQL API provides `userContentEdits` and `lastEditedAt` for content, and `RENAMED_TITLE_EVENT` timeline items for titles.
+
+Edit records and times show what the content was. They do not show which content the maintainer reviewed. An edit can occur after the maintainer reads the ticket and before the assignment comment. Do not treat the content at comment time, or a time margin, as approval. If the assignment identifies no revision and does not state the complete bounded scope, keep the ticket in triage.
 
 A digest that Helm calculates at its first read identifies only what Helm read. It does not show approval. A general `updated_at` value also changes for comments and labels, so it does not identify an approved revision. A mutable link that is resolved only after approval does not identify an approved input.
 
