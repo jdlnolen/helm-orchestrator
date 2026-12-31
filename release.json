@@ -78,8 +78,8 @@
     },
     {
       "path": "scripts/helm_check.py",
-      "sha256": "0a5d5922eaea0ad156cea98a39ba44affe8cbcc8162920966122ecc8006bd788",
-      "size": 33866
+      "sha256": "546afddecdd0cfe501b063f75d21b931eaad3013d55b3b6f4238e672b9b9cc66",
+      "size": 37052
     },
     {
       "path": "scripts/managed_recall.py",
@@ -318,8 +318,8 @@
     },
     {
       "path": "tests/test_helm_check.py",
-      "sha256": "45f83d472bd9fde662fa20437a75a0883d8737804b754dde2e596aa70f10c47b",
-      "size": 40569
+      "sha256": "c0c28e0b5a8d0a62a873af53a099afdb3f3b5ddd8fae58eff220a3755dc4082c",
+      "size": 45834
     },
     {
       "path": "tests/test_managed_recall.py",

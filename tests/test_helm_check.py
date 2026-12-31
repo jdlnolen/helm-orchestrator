@@ -454,6 +454,7 @@ class RunCommandTests(TempCase):
     NATIVE = b"\x7fELF inert fixture"
     NATIVE_WINDOWS = b"MZ inert fixture"
     GH = ["gh", "api", "x"]
+    GIT = ["git", "status"]
     CODEX = ["codex", "plugin", "list"]
 
     def setUp(self):
@@ -462,10 +463,24 @@ class RunCommandTests(TempCase):
         self.home = self.tmp / "home"
         self.project = self.home / "project"
         (self.project / ".git").mkdir(parents=True)
-        self.host = self.tmp / "host"
-        self.links = self.tmp / "links"
-        self.links.mkdir()
+        self.local = self.tmp / "usr" / "local"
+        self.brew = self.tmp / "opt" / "homebrew"
+        self.programs = self.tmp / "Program Files"
+        self.relocate("SYSTEM_INSTALLS", {"/usr": self.tmp / "usr", "/usr/local": self.local,
+                                          "/opt/homebrew": self.brew})
+        self.relocate("WINDOWS_SYSTEM_INSTALLS", {"C:/Program Files": self.programs})
+        self.host = self.tmp / "usr" / "bin"
+        self.links = self.brew / "bin"
+        self.links.mkdir(parents=True)
         self.gh = self.place(self.host / "gh")
+
+    def relocate(self, name, prefixes):
+        """Keep the shipped layouts, but move their system prefixes below the fixture directory."""
+        shipped = getattr(hc, name, {})
+        moved = {str(target): shipped.get(prefix, ()) for prefix, target in prefixes.items()}
+        patcher = mock.patch.object(hc, name, moved, create=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def place(self, path, data=NATIVE):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -547,10 +562,10 @@ class RunCommandTests(TempCase):
                 self.assert_refused("unsafe_tool", self.GH, self.links)
 
     def test_scripts_and_shared_launchers_are_unsupported(self):
-        script = self.place(self.tmp / "scripts" / "gh", b"#!/bin/sh\n")
-        self.assert_refused("unsupported_tool", self.GH, script.parent)
-        (self.links / "gh").symlink_to(self.place(self.host / "launcher"))
+        self.place(self.links / "gh", b"#!/bin/sh\n")
         self.assert_refused("unsupported_tool", self.GH, self.links)
+        (self.links / "git").symlink_to(self.place(self.host / "launcher"))
+        self.assert_refused("unsupported_tool", self.GIT, self.links)
 
     def test_profile_installation_works_from_home_and_from_a_project(self):
         profile = self.place(self.home / ".local" / "bin" / "gh")
@@ -591,19 +606,28 @@ class RunCommandTests(TempCase):
         run.assert_not_called()
 
     def test_official_codex_entrypoint_uses_verified_node(self):
-        entry = self.codex_package(self.home / "npm" / "lib")
-        (self.links / "codex").symlink_to(entry)
-        self.assert_refused("missing_tool", self.CODEX, self.links, self.host)
+        prefix = self.home / ".npm-global"
+        entry = self.codex_package(prefix / "lib")
+        links = prefix / "bin"
+        links.mkdir()
+        (links / "codex").symlink_to(entry)
+        self.assert_refused("missing_tool", self.CODEX, links, self.host)
         node = self.place(self.host / "node")
-        self.assertEqual(self.launched(self.CODEX, self.links, self.host),
+        self.assertEqual(self.launched(self.CODEX, links, self.host),
                          [str(node), str(entry), "plugin", "list"])
-        self.codex_package(self.home / "npm" / "lib", name="other")
-        self.assert_refused("unsupported_tool", self.CODEX, self.links, self.host)
+        self.codex_package(prefix / "lib", name="other")
+        self.assert_refused("unsupported_tool", self.CODEX, links, self.host)
 
     def test_windows_uses_native_executables_only(self):
-        native = self.place(self.tmp / "apps" / "GH.EXE", self.NATIVE_WINDOWS)
-        (self.links / "gh.exe").symlink_to(native)
-        self.assertEqual(self.launched(self.GH, self.links, windows=True), [str(native), "api", "x"])
+        native = self.place(self.programs / "Git" / "bin" / "GIT.EXE", self.NATIVE_WINDOWS)
+        link = self.programs / "Git" / "cmd" / "git.exe"
+        link.parent.mkdir()
+        link.symlink_to(native)
+        self.assertEqual(self.launched(self.GIT, link.parent, windows=True), [str(native), "status"])
+        gh = self.place(self.programs / "GitHub CLI" / "gh.exe", self.NATIVE_WINDOWS)
+        self.assertEqual(self.launched(self.GH, gh.parent, windows=True), [str(gh), "api", "x"])
+        unverified = self.place(self.tmp / "apps" / "gh.exe", self.NATIVE_WINDOWS)
+        self.assert_refused("unsupported_tool", self.GH, unverified.parent, windows=True)
         self.assert_refused("missing_tool", self.GH, self.host, windows=True)
         for suffix in (".cmd", ".bat"):
             with self.subTest(suffix):
@@ -611,15 +635,86 @@ class RunCommandTests(TempCase):
                 self.assert_refused("unsupported_tool", self.GH, wrapper.parent, windows=True)
 
     def test_windows_codex_package_does_not_use_its_batch_wrapper(self):
-        prefix = self.home / "npm"
+        prefix = self.home / "AppData" / "Roaming" / "npm"
         self.place(prefix / "codex.cmd", b"@echo off\n")
-        node = self.place(self.host / "node.exe", self.NATIVE_WINDOWS)
-        self.assert_refused("unsupported_tool", self.CODEX, prefix, self.host, windows=True)
+        node = self.place(self.programs / "nodejs" / "node.exe", self.NATIVE_WINDOWS)
+        self.assert_refused("unsupported_tool", self.CODEX, prefix, node.parent, windows=True)
         entry = self.codex_package(prefix)
-        self.assertEqual(self.launched(self.CODEX, prefix, self.host, windows=True),
+        self.assertEqual(self.launched(self.CODEX, prefix, node.parent, windows=True),
                          [str(node), str(entry), "plugin", "list"])
+        unverified = self.place(self.tmp / "apps" / "node.exe", self.NATIVE_WINDOWS)
+        self.assert_refused("unsupported_tool", self.CODEX, prefix, unverified.parent, windows=True)
         self.codex_package(prefix, name="other")
-        self.assert_refused("unsupported_tool", self.CODEX, prefix, self.host, windows=True)
+        self.assert_refused("unsupported_tool", self.CODEX, prefix, node.parent, windows=True)
+
+    def test_unverified_installations_are_refused(self):
+        workspace = self.tmp / "plain"
+        nested = workspace / "src"
+        nested.mkdir(parents=True)
+        other = self.home / "other"
+        (other / ".git").mkdir(parents=True)
+        directories = (
+            workspace / "bin",
+            other / "bin",
+            other / "node_modules" / ".bin",
+            other / ".venv" / "bin",
+            self.local / "project" / "bin",
+            self.home / ".local" / "project" / "bin",
+            self.brew / "Cellar" / "project" / "1.0.0" / "bin",
+        )
+        alias = self.tmp / "alias"
+        link = self.links / "gh"
+        for directory in directories:
+            with self.subTest(directory=directory.relative_to(self.tmp).as_posix()):
+                tool = self.place(directory / "gh")
+                alias.unlink(missing_ok=True)
+                alias.symlink_to(directory, target_is_directory=True)
+                link.unlink(missing_ok=True)
+                link.symlink_to(tool)
+                for entry in (directory, alias, self.links):
+                    self.assert_refused("unsupported_tool", self.GH, entry, cwd=nested)
+                self.assertEqual(self.launched(self.GH, directory, self.host, cwd=nested)[0], str(self.gh))
+
+    def test_lookup_entry_and_target_must_both_be_host_installations(self):
+        entry = self.tmp / "unverified" / "gh"
+        entry.parent.mkdir()
+        entry.symlink_to(self.gh)
+        self.assert_refused("unsupported_tool", self.GH, entry.parent)
+        (self.links / "gh").symlink_to(self.place(self.brew / "share" / "gh"))
+        self.assert_refused("unsupported_tool", self.GH, self.links)
+
+    def test_package_manager_links_reach_their_installations(self):
+        cases = (
+            (self.GH, self.links / "gh", self.brew / "Cellar" / "gh" / "2.0.0" / "bin" / "gh"),
+            (self.GIT, self.local / "bin" / "git", self.local / "Cellar" / "git" / "2.0.0" / "bin" / "git"),
+            (self.CODEX, self.links / "codex",
+             self.brew / "Caskroom" / "codex" / "1.0.0" / "codex-aarch64-apple-darwin"),
+            (self.CODEX, self.home / ".local" / "bin" / "codex",
+             self.home / ".codex" / "packages" / "standalone" / "releases" / "1.0.0" / "codex"),
+        )
+        for command, link, installed in cases:
+            with self.subTest(link=link.relative_to(self.tmp).as_posix()):
+                self.place(installed)
+                link.parent.mkdir(parents=True, exist_ok=True)
+                link.symlink_to(installed)
+                self.assertEqual(self.launched(command, link.parent), [str(installed), *command[1:]])
+
+    def test_global_codex_package_needs_a_host_prefix_and_a_host_node(self):
+        node = self.place(self.host / "node-22")
+        (self.host / "node").symlink_to(node)
+        version = self.home / ".nvm" / "versions" / "node" / "v22.0.0"
+        for prefix in (self.local, version):
+            with self.subTest(prefix=prefix.relative_to(self.tmp).as_posix()):
+                entry = self.codex_package(prefix / "lib")
+                link = prefix / "bin" / "codex"
+                link.parent.mkdir(exist_ok=True)
+                link.symlink_to(entry)
+                self.assertEqual(self.launched(self.CODEX, link.parent, self.host),
+                                 [str(node), str(entry), "plugin", "list"])
+        (self.links / "codex").symlink_to(self.codex_package(self.home / "other" / "lib"))
+        self.assert_refused("unsupported_tool", self.CODEX, self.links, self.host)
+        unverified = self.place(self.tmp / "unverified" / "node")
+        self.assert_refused("unsupported_tool", self.CODEX, version / "bin", unverified.parent)
 
     def test_failure_detail_redacts_tokens(self):
         error = hc.classify_failure("gh api", 1, "HTTP 401: Bad credentials ghp_abcDEF1234567890\nsecond line")

@@ -9,7 +9,8 @@ refreshes only the jdlnolen-helm-public marketplace, installs only helm@jdlnolen
 and reverifies the installed package against the same pinned evidence.
 
 Every external call is an argument array with a bounded timeout and no shell. It
-starts an absolute host tool from that tool's directory, never a project copy.
+starts an absolute tool from a supported host installation, never a project copy.
+A tool in any other location is reported as unsupported and is not started.
 Downloaded files are hashed, never executed or imported.
 
 Exit codes: 0 ready/updated, 1 error/failed, 2 outdated, 3 unknown,
@@ -22,6 +23,7 @@ if __name__ == "__main__" and not sys.flags.isolated:
     raise SystemExit("Run Helm freshness checks with python3 -I -B.")
 
 import argparse
+import fnmatch
 import hashlib
 import json
 import os
@@ -65,6 +67,39 @@ PROJECT_MARKERS = (".git", "AGENTS.md", "CLAUDE.md")
 # ELF, 64-bit Mach-O and universal Mach-O images. Windows images start with MZ.
 NATIVE_MAGIC = (b"\x7fELF", b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf")
 CODEX_PACKAGE = ("node_modules", "@openai", "codex")
+
+# Supported host installations: a prefix and the exact tool locations below it.
+# `*` stays inside one path component and `{name}` is the tool name. PATH selects
+# among these locations. It does not add one.
+_BIN = ("bin/{name}", "bin/{name}-[0-9]*")
+_NPM = ("lib/node_modules/@openai/codex/bin/codex.js",)
+_BREW = ("Cellar/{name}/*/bin/{name}", "Cellar/{name}@*/*/bin/{name}", "Caskroom/{name}/*/{name}*")
+SYSTEM_INSTALLS = {
+    "/usr": _BIN + _NPM,
+    "/usr/local": _BIN + _NPM + _BREW,
+    "/opt/homebrew": _BIN + _NPM + _BREW,
+    "/home/linuxbrew/.linuxbrew": _BIN + _NPM + _BREW,
+    "/opt/local": _BIN + _NPM,
+    "/Applications/Codex.app/Contents/Resources": ("codex",),
+}
+WINDOWS_SYSTEM_INSTALLS = {
+    "C:/Program Files": ("Git/cmd/git.exe", "Git/bin/git.exe", "Git/mingw64/bin/git.exe",
+                         "GitHub CLI/gh.exe", "nodejs/node.exe"),
+}
+# These prefixes are relative to the user's home directory.
+PROFILE_INSTALLS = {
+    ".local": _BIN + _NPM,
+    ".npm-global": ("bin/codex",) + _NPM,
+    ".nvm/versions/node": ("*/bin/node", "*/bin/codex", "*/lib/node_modules/@openai/codex/bin/codex.js"),
+    ".codex/packages/standalone/releases": ("*/codex", "*/bin/codex"),
+}
+WINDOWS_PROFILE_INSTALLS = {
+    "AppData/Roaming/npm": ("node_modules/@openai/codex/bin/codex.js",),
+    "AppData/Local": ("Programs/Git/cmd/git.exe", "Programs/Git/bin/git.exe", "Programs/Git/mingw64/bin/git.exe",
+                      "Programs/OpenAI/Codex/bin/codex.exe", "Microsoft/WinGet/Links/codex.exe",
+                      "Microsoft/WinGet/Packages/OpenAI.Codex_*/codex*.exe"),
+    ".codex/packages/standalone/releases": ("*/codex.exe", "*/bin/codex.exe"),
+}
 
 # Mirrors .gitignore plus VCS/cache directories; these never belong to a release.
 IGNORED_DIRS = frozenset({".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "work", "outputs"})
@@ -152,6 +187,32 @@ def _host_file(path: Path, roots: list[Path]) -> Path:
     return target
 
 
+def _same_directory(path: Path, root) -> bool:
+    try:
+        return os.path.samefile(path, root)
+    except OSError:
+        return False
+
+
+def _is_host_install(path: Path, name: str) -> bool:
+    """Match one supported installation location. A shared parent directory is not sufficient."""
+    home = Path(os.path.expanduser("~"))
+    system, profile = (
+        (WINDOWS_SYSTEM_INSTALLS, WINDOWS_PROFILE_INSTALLS) if WINDOWS else (SYSTEM_INSTALLS, PROFILE_INSTALLS)
+    )
+    installs = [*system.items(), *((home / prefix, patterns) for prefix, patterns in profile.items())]
+    parts = [part.lower() for part in path.parts]
+    for prefix, patterns in installs:
+        for pattern in patterns:
+            wanted = pattern.format(name=name).lower().split("/")
+            depth = len(wanted)
+            if (len(path.parents) >= depth
+                    and all(fnmatch.fnmatchcase(part, want) for part, want in zip(parts[-depth:], wanted))
+                    and _same_directory(path.parents[depth - 1], prefix)):
+                return True
+    return False
+
+
 def _is_native(target: Path, name: str) -> bool:
     """Accept an executable image under the tool's own name, not a script or shared launcher."""
     if not target.name.lower().startswith(name) or not os.access(target, os.X_OK):
@@ -178,12 +239,18 @@ def _is_codex_entry(target: Path) -> bool:
 
 
 def _launch_form(directory: Path, name: str, roots: list[Path]) -> list[str] | None:
-    """Return a shell-free argv prefix from one trusted directory, or None if the tool is absent."""
+    """Return a shell-free argv prefix from one canonical directory, or None if the tool is absent.
+
+    The lookup entry and its canonical target must both be supported host installations.
+    The launch-form checks come after that and do not establish trust.
+    """
     path = directory / (f"{name}.exe" if WINDOWS else name)
     if WINDOWS and name == "codex" and not os.path.lexists(path):
         path = directory.joinpath(*CODEX_PACKAGE, "bin", "codex.js")
     if os.path.lexists(path):
         target = _host_file(path, roots)
+        if not (_is_host_install(path, name) and _is_host_install(target, name)):
+            raise CheckError("unsupported_tool", f"{name} is not in a supported host installation")
         if _is_native(target, name):
             return [str(target)]
         if name == "codex" and _is_codex_entry(target):
@@ -195,7 +262,7 @@ def _launch_form(directory: Path, name: str, roots: list[Path]) -> list[str] | N
 
 
 def resolve_tool(name: str, roots: list[Path]) -> list[str]:
-    """Search absolute PATH directories outside the project, without cwd or PATHEXT lookup."""
+    """Select the first supported host installation on PATH, without cwd or PATHEXT lookup."""
     problem = None
     for entry in os.environ.get("PATH", "").split(os.pathsep):
         if not entry or not Path(entry).is_absolute():
