@@ -159,6 +159,130 @@ class SecuritySweepTest(unittest.TestCase):
         self.record['plugins']['daybreak'] = {}
         self.assertIn('Security Guidance evidence required', self.verify(self.record))
 
+    def native_record(self, findings=(), **evidence):
+        """A Daybreak review with native completion evidence and no coverage claim."""
+        record = copy.deepcopy(self.record)
+        review = record['reviews'][0]
+        del review['coverage']
+        review['findings'] = list(findings)
+        review['completion_evidence'] = {
+            'kind': 'daybreak-native-completion', 'native_status': 'completed',
+            'finding_count': len(review['findings']), 'source_coverage': 'unknown',
+            'limitations': ['File-level source coverage is not established by native completion.'],
+        }
+        review['completion_evidence'].update(evidence)
+        return record
+
+    def test_accepts_daybreak_native_completion_without_findings(self):
+        self.assertEqual(self.verify(self.native_record()), [])
+
+    def test_native_completion_is_only_for_openai_daybreak(self):
+        message = ': native completion evidence is valid only for OpenAI Daybreak'
+        evidence = self.native_record()['reviews'][0]['completion_evidence']
+        for service in ('claude-security-plugin', 'claude-security-repo-scanner', 'daybreak'):
+            with self.subTest(service=service):
+                record = self.changed_review(1, service=service, completion_evidence=evidence)
+                del record['reviews'][1]['coverage']
+                self.assertIn('anthropic' + message, self.verify(record))
+        for changes in ({'service': 'native-model-chat'}, {'service': None}, {'provider': 'anthropic'}):
+            with self.subTest(changes=changes):
+                record = self.native_record()
+                record['reviews'][0].update(changes)
+                self.assertIn('openai' + message, self.verify(record))
+
+    def test_native_completion_rejects_mixed_or_missing_evidence(self):
+        for coverage in (self.record['reviews'][0]['coverage'], None):
+            with self.subTest(coverage=coverage):
+                record = self.native_record()
+                record['reviews'][0]['coverage'] = coverage
+                self.assertIn('openai: use coverage or completion_evidence, not both', self.verify(record))
+        record = self.native_record()
+        del record['reviews'][0]['completion_evidence']
+        self.assertIn('openai: complete verified coverage required', self.verify(record))
+        record = self.native_record()
+        record['reviews'][1]['coverage']['complete'] = False
+        self.assertIn('anthropic: complete verified coverage required', self.verify(record))
+
+    def test_native_completion_rejects_malformed_evidence(self):
+        message = 'openai: invalid native completion evidence'
+        for changes in ({'kind': 'other'}, {'native_status': 'queued'}, {'native_status': 'running'},
+                        {'native_status': 'partial'}, {'native_status': 'failed'}, {'source_coverage': 'complete'},
+                        {'limitations': []}, {'limitations': None}, {'limitations': 'none'}, {'limitations': [' ']},
+                        {'limitations': [7]}, {'report': 'extra'}):
+            with self.subTest(changes=changes):
+                self.assertIn(message, self.verify(self.native_record(**changes)))
+        for field in ('kind', 'native_status', 'finding_count', 'source_coverage', 'limitations'):
+            with self.subTest(missing=field):
+                record = self.native_record()
+                del record['reviews'][0]['completion_evidence'][field]
+                self.assertIn(message, self.verify(record))
+        for evidence in (None, [], 'completed'):
+            with self.subTest(evidence=evidence):
+                record = self.native_record()
+                record['reviews'][0]['completion_evidence'] = evidence
+                self.assertIn(message, self.verify(record))
+
+    def test_native_completion_count_must_match_findings(self):
+        message = 'openai: finding_count must equal the number of findings'
+        finding = {'severity': 'low', 'disposition': 'resolved', 'rationale': 'Synthetic correction',
+                   'detail_reference': 'synthetic-detail'}
+        for count in (False, 1, -1, 0.0, '0', None):
+            with self.subTest(count=count):
+                self.assertIn(message, self.verify(self.native_record(finding_count=count)))
+        for count in (True, 0, 2, 1.0):
+            with self.subTest(count=count, findings=1):
+                self.assertIn(message, self.verify(self.native_record([finding], finding_count=count)))
+        record = self.native_record()
+        record['reviews'][0]['findings'] = None
+        self.assertIn(message, self.verify(record))
+        self.assertIn('openai: missing findings', self.verify(record))
+
+    def test_native_findings_require_details_and_disposition(self):
+        finding = {'severity': 'medium', 'disposition': 'resolved', 'rationale': 'Synthetic correction',
+                   'detail_reference': 'synthetic-detail'}
+        self.assertEqual(self.verify(self.native_record([finding])), [])
+        for reference in (None, '', ' ', 7):
+            with self.subTest(reference=reference):
+                self.assertIn('openai: finding detail reference required',
+                              self.verify(self.native_record([dict(finding, detail_reference=reference)])))
+        for changes in ({'disposition': 'open'}, {'rationale': ''}):
+            with self.subTest(changes=changes):
+                self.assertIn('openai: unresolved medium finding',
+                              self.verify(self.native_record([dict(finding, **changes)])))
+        self.assertIn('openai: blocking high finding on current snapshot',
+                      self.verify(self.native_record([dict(finding, severity='high')])))
+
+    def test_native_completion_keeps_common_checks(self):
+        duplicate = 'distinct run and receipt evidence required'
+        for changes, message in (
+            ({'status': 'queued'}, 'openai: incomplete review'),
+            ({'status': 'running'}, 'openai: incomplete review'),
+            ({'status': 'partial'}, 'openai: incomplete review'),
+            ({'status': 'failed'}, 'openai: incomplete review'),
+            ({'complete': False}, 'openai: incomplete review'),
+            ({'complete': 1}, 'openai: incomplete review'),
+            ({'snapshot': 'b' * 64}, 'openai: stale review'),
+            ({'target': 'e' * 40}, 'openai: review of exact candidate and scope required'),
+            ({'scope': 'other-scope'}, 'openai: review of exact candidate and scope required'),
+            ({'version': ''}, 'openai: missing verified version'),
+            ({'run_id': None}, 'openai: missing verified run_id'),
+            ({'receipt': ' padded'}, 'openai: missing verified receipt'),
+            ({'run_id': 'ANTHROPIC-RUN'}, duplicate),
+            ({'run_id': 'Anthropic-Receipt'}, duplicate),
+        ):
+            with self.subTest(changes=changes):
+                record = self.native_record()
+                record['reviews'][0].update(changes)
+                problems = self.verify(record)
+                self.assertIn(message, problems)
+                self.assertNotIn('openai: complete verified coverage required', problems)
+        for field, message in (('sol', 'Sol verification required'),
+                               ('plugins', 'Security Guidance evidence required')):
+            with self.subTest(missing=field):
+                record = self.native_record()
+                del record[field]
+                self.assertEqual(self.verify(record), [message])
+
     def test_requires_sol_verification_and_approval(self):
         for changes in ({'verified': False}, {'verified': 1}, {'snapshot': 'b' * 64}, {'model': 'unknown'},
                         {'requested_model': 'unknown'}, {'receipt': ''}, {'receipt': ' sol-receipt'}):

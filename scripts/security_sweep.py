@@ -17,6 +17,8 @@ PROVIDER_SERVICES = {
     'anthropic': ('claude-security-plugin', 'claude-security-repo-scanner'),
 }
 GUIDANCE_PROVIDER = 'security-guidance@claude-plugins-official'
+COMPLETION_KIND = 'daybreak-native-completion'
+COMPLETION_FIELDS = {'kind', 'native_status', 'finding_count', 'source_coverage', 'limitations'}
 
 
 def nonblank(value):
@@ -50,6 +52,31 @@ def coverage_complete(coverage):
     return isinstance(limitations, list) and all(nonblank(item) for item in limitations)
 
 
+def completion_errors(review):
+    """Check Daybreak completion evidence, which leaves file-level source coverage unknown."""
+    role = review['role']
+    if 'coverage' in review:
+        return [f'{role}: use coverage or completion_evidence, not both']
+    if role != 'openai' or review.get('provider') != role or review.get('service') != 'daybreak':
+        return [f'{role}: native completion evidence is valid only for OpenAI Daybreak']
+    evidence = review['completion_evidence']
+    if not isinstance(evidence, dict) or set(evidence) != COMPLETION_FIELDS:
+        return [f'{role}: invalid native completion evidence']
+    problems = []
+    limitations = evidence['limitations']
+    if (evidence['kind'] != COMPLETION_KIND or evidence['native_status'] != 'completed'
+            or evidence['source_coverage'] != 'unknown' or not isinstance(limitations, list)
+            or not limitations or not all(nonblank(item) for item in limitations)):
+        problems.append(f'{role}: invalid native completion evidence')
+    count, findings = evidence['finding_count'], review.get('findings')
+    # An exact int type rejects booleans. A list length cannot match a negative count.
+    if type(count) is not int or not isinstance(findings, list) or count != len(findings):
+        problems.append(f'{role}: finding_count must equal the number of findings')
+    elif not all(isinstance(finding, dict) and nonblank(finding.get('detail_reference')) for finding in findings):
+        problems.append(f'{role}: finding detail reference required')
+    return problems
+
+
 def review_errors(review, snapshot, target, scope):
     role = review['role']
     problems = []
@@ -69,7 +96,9 @@ def review_errors(review, snapshot, target, scope):
     for field in ('requested_model', 'model', 'requested_effort', 'observed_effort'):
         if not nonblank(review.get(field)):
             problems.append(f'{role}: missing {field}; record unknown when unavailable')
-    if not coverage_complete(review.get('coverage')):
+    if 'completion_evidence' in review:
+        problems.extend(completion_errors(review))
+    elif not coverage_complete(review.get('coverage')):
         problems.append(f'{role}: complete verified coverage required')
     problems.extend(finding_errors(role, review.get('findings')))
     return problems

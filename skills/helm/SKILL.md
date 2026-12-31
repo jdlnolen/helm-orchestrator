@@ -77,7 +77,7 @@ Before the first Git command in an imported repository or a repository with unce
 
 ## Require a code security sweep
 
-Apply [the mandatory security sweep](references/security-sweep.md) at the final gate before end-user acceptance testing, external delivery, production deployment, or release publication or installation. Internal development, integration and developer tests proceed with the gate pending. Keep native security hooks and normal controls active. Require independent OpenAI Daybreak and Anthropic Claude Security reviews of the exact candidate, applicable Security Guidance hook evidence, and Sol's final reconciliation and approval before final delivery. Provider independence does not require fixed reviewer models.
+Apply [the mandatory security sweep](references/security-sweep.md) only after development, fixes, tests, and ordinary reviews are complete, immediately before production delivery or publication to a public repository. Installation into an active production client is production delivery. Internal work, tests, acceptance checks, and private development proceed with the gate pending and do not start a provider scan. A native completed Daybreak scan with no findings is sufficient for the OpenAI review, without a pasted report. Keep native security hooks and normal controls active. Require independent OpenAI Daybreak and Anthropic Claude Security reviews of the exact candidate, applicable Security Guidance hook evidence, and Sol's final reconciliation and approval before final delivery. Provider independence does not require fixed reviewer models.
 
 ## Use Sol reviewers
 
