@@ -229,7 +229,9 @@ class AuditTests(unittest.TestCase):
         self.journal(release=False)
         for args in (("--release", "--claim", "receipt", *self.IDENTITY),
                      ("--claim", "start", "--release", *self.IDENTITY),
-                     ("--release", *self.IDENTITY)):
+                     ("--release", *self.IDENTITY),
+                     ("--release", "--claim", "receipt"),
+                     ("--claim", "start", "--release")):
             with self.subTest(args=args):
                 result = self.cli(*args)
                 self.assertEqual((result.returncode, result.stdout), (2, ""))

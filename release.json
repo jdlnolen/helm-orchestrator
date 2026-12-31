@@ -313,8 +313,8 @@
     },
     {
       "path": "tests/test_handoff_audit.py",
-      "sha256": "a3509cd75d5d8bb9df5ab607186eb7cf8ac0f9fb0a40e668ab431d6e47cdf893",
-      "size": 15897
+      "sha256": "831ab41aed8c8312725b40f44cc26ca7ddce9b7c035a1854d2708a44432bdd1c",
+      "size": 16011
     },
     {
       "path": "tests/test_helm_check.py",
