@@ -265,7 +265,7 @@ class SecuritySweepTest(unittest.TestCase):
                 return subprocess.run(
                     [sys.executable, *flags, str(SCRIPTS / 'security_sweep.py'), str(receipt), '--packet', str(packet),
                      '--snapshot', snapshot, '--target', TARGET, '--scope', SCOPE, '--claude-actions', 'none'],
-                    capture_output=True, text=True)
+                    capture_output=True, text=True, check=False)
 
             passed = run(valid)
             self.assertEqual(passed.returncode, 0, passed.stdout + passed.stderr)

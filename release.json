@@ -338,8 +338,8 @@
     },
     {
       "path": "tests/test_security_sweep.py",
-      "sha256": "c6fc1cdc1124dabba9d8f46d6eb177f29f551248f802465baa761823e0248e1c",
-      "size": 16174
+      "sha256": "29415d76c12919b9c69b2aeb1c356af7e17d9dd141491a4a4b83109765944408",
+      "size": 16187
     },
     {
       "path": "tests/test_worker_startup.py",
