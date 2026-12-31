@@ -8,7 +8,8 @@ helm@jdlnolen-helm-public is installed, enabled and at the latest version. `upda
 refreshes only the jdlnolen-helm-public marketplace, installs only helm@jdlnolen-helm-public,
 and reverifies the installed package against the same pinned evidence.
 
-Every external call is an argument array with a bounded timeout and no shell.
+Every external call is an argument array with a bounded timeout and no shell. It
+starts an absolute host tool from that tool's directory, never a project copy.
 Downloaded files are hashed, never executed or imported.
 
 Exit codes: 0 ready/updated, 1 error/failed, 2 outdated, 3 unknown,
@@ -57,6 +58,13 @@ UPGRADE_ARGS = ("codex", "plugin", "marketplace", "upgrade", MARKETPLACE, "--jso
 ADD_ARGS = ("codex", "plugin", "add", PLUGIN_ID, "--json")
 LIST_ARGS = ("codex", "plugin", "list", "--marketplace", MARKETPLACE, "--json")
 MARKETPLACES_ARGS = ("codex", "plugin", "marketplace", "list", "--json")
+
+HOST_TOOLS = frozenset({"codex", "gh", "git"})
+WINDOWS = os.name == "nt"
+PROJECT_MARKERS = (".git", "AGENTS.md", "CLAUDE.md")
+# ELF, 64-bit Mach-O and universal Mach-O images. Windows images start with MZ.
+NATIVE_MAGIC = (b"\x7fELF", b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf")
+CODEX_PACKAGE = ("node_modules", "@openai", "codex")
 
 # Mirrors .gitignore plus VCS/cache directories; these never belong to a release.
 IGNORED_DIRS = frozenset({".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "work", "outputs"})
@@ -108,13 +116,131 @@ def classify_failure(tool: str, returncode: int, stderr: str, default: str = "co
     return CheckError(kind, f"{tool} exited {returncode}: {summarize(stderr)}")
 
 
+def project_roots() -> list[Path]:
+    """Directories whose files may be project-controlled. HOME is not itself a project."""
+    try:
+        cwd = Path(os.getcwd()).resolve(strict=True)
+        home = Path(os.path.expanduser("~")).resolve()
+    except (OSError, RuntimeError):
+        raise CheckError("unsafe_cwd", "the current project directory could not be resolved") from None
+    roots = [plugin_root()]
+    if cwd != home and cwd not in home.parents:
+        roots.append(cwd)
+    for directory in (cwd, *cwd.parents):
+        if directory == home:
+            break
+        if any(os.path.lexists(directory / marker) for marker in PROJECT_MARKERS):
+            roots.append(directory)
+    return roots
+
+
+def _inside(path: Path, roots: list[Path]) -> bool:
+    """Compare file identity, so path case and aliases do not hide a project directory."""
+    return any(os.path.samefile(parent, root) for parent in (path, *path.parents) for root in roots)
+
+
+def _host_file(path: Path, roots: list[Path]) -> Path:
+    """Resolve links to a regular file outside project control."""
+    try:
+        target = path.resolve(strict=True)
+        regular = stat.S_ISREG(os.stat(target).st_mode)
+        controlled = _inside(target, roots)
+    except (OSError, RuntimeError):
+        raise CheckError("unsafe_tool", f"{path.name} could not be resolved safely") from None
+    if not regular or controlled:
+        raise CheckError("unsafe_tool", f"{path.name} does not resolve to a regular file outside the project")
+    return target
+
+
+def _is_native(target: Path, name: str) -> bool:
+    """Accept an executable image under the tool's own name, not a script or shared launcher."""
+    if not target.name.lower().startswith(name) or not os.access(target, os.X_OK):
+        return False
+    if WINDOWS and target.suffix.lower() != ".exe":
+        return False
+    try:
+        with open(target, "rb") as handle:
+            return handle.read(4).startswith((b"MZ",) if WINDOWS else NATIVE_MAGIC)
+    except OSError:
+        return False
+
+
+def _is_codex_entry(target: Path) -> bool:
+    """Match the official npm package layout and manifest; wrapper text is never parsed."""
+    package = target.parent.parent
+    if package.parts[-3:] != CODEX_PACKAGE or target != package / "bin" / "codex.js":
+        return False
+    manifest = read_json_file(package / "package.json")
+    if not isinstance(manifest, dict) or manifest.get("name") != "@openai/codex":
+        return False
+    commands = manifest.get("bin")
+    return isinstance(commands, dict) and commands.get("codex") == "bin/codex.js"
+
+
+def _launch_form(directory: Path, name: str, roots: list[Path]) -> list[str] | None:
+    """Return a shell-free argv prefix from one trusted directory, or None if the tool is absent."""
+    path = directory / (f"{name}.exe" if WINDOWS else name)
+    if WINDOWS and name == "codex" and not os.path.lexists(path):
+        path = directory.joinpath(*CODEX_PACKAGE, "bin", "codex.js")
+    if os.path.lexists(path):
+        target = _host_file(path, roots)
+        if _is_native(target, name):
+            return [str(target)]
+        if name == "codex" and _is_codex_entry(target):
+            return [*resolve_tool("node", roots), str(target)]
+        raise CheckError("unsupported_tool", f"{name} is not a verified native executable or supported entrypoint")
+    if WINDOWS and any(os.path.lexists(directory / f"{name}{suffix}") for suffix in (".cmd", ".bat")):
+        raise CheckError("unsupported_tool", f"{name} is available only through an unsupported batch wrapper")
+    return None
+
+
+def resolve_tool(name: str, roots: list[Path]) -> list[str]:
+    """Search absolute PATH directories outside the project, without cwd or PATHEXT lookup."""
+    problem = None
+    for entry in os.environ.get("PATH", "").split(os.pathsep):
+        if not entry or not Path(entry).is_absolute():
+            continue
+        try:
+            directory = Path(entry).resolve(strict=True)
+            if _inside(directory, roots):
+                continue
+        except (OSError, RuntimeError):
+            continue
+        try:
+            launch = _launch_form(directory, name, roots)
+        except CheckError as exc:
+            problem = problem or exc
+            continue
+        if launch:
+            return launch
+    raise problem or CheckError("missing_tool", f"{name} was not found in a trusted absolute PATH directory")
+
+
+def launch_directory(executable: str, roots: list[Path]) -> str:
+    """Use the verified tool's own directory, which is outside project discovery."""
+    directory = Path(executable).parent
+    try:
+        usable = os.path.isdir(directory) and not _inside(directory, roots)
+    except OSError:
+        usable = False
+    if not usable:
+        raise CheckError("unsafe_cwd", "no trusted working directory is available for the tool")
+    return str(directory)
+
+
 def run_command(args: list[str], timeout: int) -> tuple[int, str, str]:
-    """Run an argument array without a shell; return (returncode, stdout, stderr)."""
+    """Run a logical tool command from a verified host path; return (returncode, stdout, stderr)."""
+    if args[0] not in HOST_TOOLS:
+        raise CheckError("unsupported_tool", f"{args[0]} is not a supported host tool")
+    roots = project_roots()
+    launch = resolve_tool(args[0], roots)
+    cwd = launch_directory(launch[0], roots)
     env = dict(os.environ, GH_PROMPT_DISABLED="1", GH_NO_UPDATE_NOTIFIER="1", NO_COLOR="1")
     try:
         proc = subprocess.run(
-            list(args),
+            [*launch, *args[1:]],
             shell=False,
+            cwd=cwd,
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
@@ -227,11 +353,22 @@ def hash_file(path) -> tuple[int, str]:
 
 
 def scan_package(root, *, installed=False) -> tuple[dict[str, Path], list[str]]:
-    """Map package-relative paths to regular files; list symlinks and other non-regular entries."""
+    """Map package-relative paths to regular files; list non-regular and unreadable entries.
+
+    A directory that cannot be enumerated is unsupported. It is not evidence that no
+    extra files exist.
+    """
     root = Path(root)
     files: dict[str, Path] = {}
     unsupported: list[str] = []
-    for current, dirnames, filenames in os.walk(root):
+
+    def record_error(exc: OSError) -> None:
+        try:
+            unsupported.append(Path(exc.filename).relative_to(root).as_posix())
+        except (TypeError, ValueError):
+            unsupported.append(".")
+
+    for current, dirnames, filenames in os.walk(root, onerror=record_error):
         rel_dir = Path(current).relative_to(root).parts
         kept = []
         for name in sorted(dirnames):
@@ -246,7 +383,11 @@ def scan_package(root, *, installed=False) -> tuple[dict[str, Path], list[str]]:
         for name in filenames:
             parts = rel_dir + (name,)
             full = os.path.join(current, name)
-            if not stat.S_ISREG(os.lstat(full).st_mode):
+            try:
+                regular = stat.S_ISREG(os.lstat(full).st_mode)
+            except OSError:
+                regular = False
+            if not regular:
                 unsupported.append("/".join(parts))
                 continue
             if installed:

@@ -104,7 +104,7 @@ class AuditTests(unittest.TestCase):
         self.policy["dispatch"] = {"task_id": "DEMO-001", "recipient": "worker"}
         path = self.root / "policy.json"
         path.write_text(json.dumps(self.policy))
-        cmd = [sys.executable, a.__file__, str(path), "--claim", "receipt",
+        cmd = [sys.executable, "-I", "-B", a.__file__, str(path), "--claim", "receipt",
                "--task-id", "DEMO-001", "--recipient", "worker"]
         first = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         second = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -164,14 +164,86 @@ class AuditTests(unittest.TestCase):
 
     def test_cli_defers_and_never_grants_permission(self):
         self.journal(); p=self.root/'policy.json';p.write_text(json.dumps(self.policy))
-        r=subprocess.run([sys.executable,str(Path(a.__file__)),str(p)],input=json.dumps(self.event()),text=True,capture_output=True)
+        r=subprocess.run([sys.executable,'-I','-B',str(Path(a.__file__)),str(p)],input=json.dumps(self.event()),text=True,capture_output=True)
         self.assertEqual(r.returncode,0);self.assertEqual(r.stdout,'')
         self.assertEqual(json.loads(Path(self.policy['audit_log']).read_text())['decision'],'defer')
 
     def test_cli_malformed_policy_blocks(self):
         p=self.root/'bad.json';p.write_text('{}')
-        r=subprocess.run([sys.executable,str(Path(a.__file__)),str(p)],input='{}',text=True,capture_output=True)
+        r=subprocess.run([sys.executable,'-I','-B',str(Path(a.__file__)),str(p)],input='{}',text=True,capture_output=True)
         self.assertEqual(json.loads(r.stdout)['hookSpecificOutput']['permissionDecision'],'deny')
+
+    IDENTITY = ("--task-id", "DEMO-001", "--recipient", "worker")
+
+    def cli(self, *args, flags=("-I", "-B"), stdin=""):
+        path = self.root / "policy.json"
+        path.write_text(json.dumps(self.policy))
+        return subprocess.run([sys.executable, *flags, a.__file__, str(path), *args],
+                              input=stdin, text=True, capture_output=True, timeout=30)
+
+    def test_cli_release_seals_once_between_the_two_sends(self):
+        self.policy["dispatch"] = {"task_id": "DEMO-001", "recipient": "worker"}
+        receipt = self.cli("--claim", "receipt", *self.IDENTITY)
+        self.assertEqual(receipt.returncode, 0, receipt.stderr)
+        self.assertEqual(self.cli("--claim", "start", *self.IDENTITY).returncode, 2)
+
+        self.journal(release=False)
+        release = self.cli("--release")
+        self.assertEqual(release.returncode, 0, release.stderr)
+        self.assertEqual(json.loads(release.stdout),
+                         {"session_id": "owned", "task_sha256": self.policy["task_sha256"], "ack_uuid": "ack-1"})
+        sealed = Path(self.policy["release_receipt"]).read_bytes()
+        self.assertEqual(json.loads(sealed), json.loads(release.stdout))
+        duplicate = self.cli("--release")
+        self.assertEqual((duplicate.returncode, duplicate.stdout), (2, ""))
+        self.assertEqual(Path(self.policy["release_receipt"]).read_bytes(), sealed)
+
+        start = self.cli("--claim", "start", *self.IDENTITY)
+        self.assertEqual(start.returncode, 0, start.stderr)
+        self.assertIn("Now invoke Skill", json.loads(start.stdout)["prompt"])
+        self.assertEqual(json.loads(start.stdout)["dispatch_id"], json.loads(receipt.stdout)["dispatch_id"])
+        self.assertEqual(self.cli("--claim", "start", *self.IDENTITY).returncode, 2)
+        hook = self.cli(stdin=json.dumps(self.event()))
+        self.assertEqual((hook.returncode, hook.stdout), (0, ""))
+
+    def test_cli_release_rejects_invalid_evidence_without_a_receipt(self):
+        policy, sealed = self.policy, Path(self.policy["release_receipt"])
+        with self.subTest("incomplete acknowledgment"):
+            self.journal(release=False, completed=False)
+            self.assertEqual(self.cli("--release").returncode, 2)
+            self.assertFalse(sealed.exists())
+        self.journal(release=False)
+        with self.subTest("malformed policy"):
+            self.policy = {}
+            self.assertEqual(self.cli("--release").returncode, 2)
+            self.assertFalse(sealed.exists())
+        self.policy = policy
+        with self.subTest("changed task"):
+            Path(policy["task"]).write_text("changed")
+            result = self.cli("--release")
+            self.assertEqual((result.returncode, result.stdout), (2, ""))
+            self.assertFalse(sealed.exists())
+
+    def test_cli_rejects_mixed_host_actions_without_evidence_changes(self):
+        self.policy["dispatch"] = {"task_id": "DEMO-001", "recipient": "worker"}
+        self.journal(release=False)
+        for args in (("--release", "--claim", "receipt", *self.IDENTITY),
+                     ("--claim", "start", "--release", *self.IDENTITY),
+                     ("--release", *self.IDENTITY)):
+            with self.subTest(args=args):
+                result = self.cli(*args)
+                self.assertEqual((result.returncode, result.stdout), (2, ""))
+                self.assertEqual(list(self.root.glob("release.json*")), [])
+
+    def test_cli_requires_isolated_python_for_every_action(self):
+        self.policy["dispatch"] = {"task_id": "DEMO-001", "recipient": "worker"}
+        self.journal(release=False)
+        for args in ((), ("--release",), ("--claim", "receipt", *self.IDENTITY)):
+            with self.subTest(args=args):
+                result = self.cli(*args, flags=(), stdin=json.dumps(self.event()))
+                self.assertEqual((result.returncode, result.stdout), (2, ""))
+                self.assertEqual(list(self.root.glob("release.json*")), [])
+                self.assertFalse(Path(self.policy["audit_log"]).exists())
 
     def test_evidence_cannot_be_overwritten_by_stale_process(self):
         p=self.root/'cleanup.json';a.write_once(p,{'descendants':[42]})

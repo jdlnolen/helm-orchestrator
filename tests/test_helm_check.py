@@ -108,6 +108,20 @@ def publish(path):
     return text
 
 
+@contextlib.contextmanager
+def unreadable(directory):
+    """Make one directory fail to enumerate without changing its permissions."""
+    real_scandir = os.scandir
+
+    def scandir(path="."):
+        if os.fspath(path) == str(directory):
+            raise PermissionError(13, "Permission denied", str(directory))
+        return real_scandir(path)
+
+    with mock.patch.object(os, "scandir", scandir):
+        yield
+
+
 class TempCase(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -195,6 +209,21 @@ class BuildReleaseTests(TempCase):
         with self.assertRaisesRegex(build_release.ReleaseError, "release.json"):
             build_release.build_release(pkg)
         self.assertEqual(outside.read_text(), "unchanged")
+
+    def test_unreadable_directory_blocks_the_release_inventory(self):
+        pkg = make_package(self.tmp / "pkg")
+        extra = pkg / "skills/extra"
+        extra.mkdir()
+        (extra / "note.md").write_text("unlisted\n", encoding="utf-8")
+        with unreadable(extra), self.assertRaisesRegex(build_release.ReleaseError, "skills/extra"):
+            build_release.build_release(pkg)
+
+    def test_unreadable_excluded_directory_does_not_block_the_release(self):
+        pkg = make_package(self.tmp / "pkg")
+        before = build_release.build_release(pkg)
+        (pkg / "work").mkdir()
+        with unreadable(pkg / "work"):
+            self.assertEqual(build_release.build_release(pkg), before)
 
     def test_version_comes_from_plugin_json(self):
         pkg = make_package(self.tmp / "pkg", version="1.2.3")
@@ -359,6 +388,17 @@ class StatusTests(TempCase):
                 self.assertEqual(code, expected)
                 self.assertNotEqual(code, hc.EXIT_OK)
 
+    def test_unreadable_directory_is_never_current_or_ready(self):
+        extra = self.pkg / "skills/extra"
+        extra.mkdir()
+        (extra / "note.md").write_text("unlisted\n", encoding="utf-8")
+        for directory, reported in ((extra, "skills/extra"), (self.pkg, ".")):
+            with self.subTest(reported), unreadable(directory):
+                result, code, _ = self.status()
+            self.assertEqual((result["freshness"], code), ("modified", hc.EXIT_MODIFIED))
+            self.assertEqual(result["differences"]["unsupported"], [reported])
+            self.assertFalse(result["ready"])
+
     def test_upstream_failures_are_unknown(self):
         cases = {
             "auth": fail("To get started with GitHub CLI, please run:  gh auth login"),
@@ -408,16 +448,72 @@ class StatusTests(TempCase):
         hashed.assert_not_called()
 
 
-class RunCommandTests(unittest.TestCase):
-    def test_uses_argument_array_without_shell_and_with_timeout(self):
-        completed = subprocess.CompletedProcess(["gh"], 0, "out", "")
-        with mock.patch.object(hc.subprocess, "run", return_value=completed) as run:
-            self.assertEqual(hc.run_command(["gh", "api", "x"], 7), (0, "out", ""))
+class RunCommandTests(TempCase):
+    """Tool files are inert fixtures. The process boundary is always mocked."""
+
+    NATIVE = b"\x7fELF inert fixture"
+    NATIVE_WINDOWS = b"MZ inert fixture"
+    GH = ["gh", "api", "x"]
+    CODEX = ["codex", "plugin", "list"]
+
+    def setUp(self):
+        super().setUp()
+        self.tmp = self.tmp.resolve()
+        self.home = self.tmp / "home"
+        self.project = self.home / "project"
+        (self.project / ".git").mkdir(parents=True)
+        self.host = self.tmp / "host"
+        self.links = self.tmp / "links"
+        self.links.mkdir()
+        self.gh = self.place(self.host / "gh")
+
+    def place(self, path, data=NATIVE):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        path.chmod(0o755)
+        return path
+
+    def codex_package(self, prefix, name="@openai/codex"):
+        package = prefix / "node_modules" / "@openai" / "codex"
+        entry = self.place(package / "bin" / "codex.js", b"// inert fixture\n")
+        (package / "package.json").write_text(json.dumps({"name": name, "bin": {"codex": "bin/codex.js"}}))
+        return entry
+
+    @contextlib.contextmanager
+    def environment(self, *path, cwd=None, windows=False, **run_options):
+        run_options.setdefault("return_value", subprocess.CompletedProcess([], 0, "out", ""))
+        env = {"PATH": os.pathsep.join(str(entry) for entry in path), "HOME": str(self.home),
+               "USERPROFILE": str(self.home), "SYNTHETIC_SETTING": "kept"}
+        with mock.patch.dict(os.environ, env), \
+                mock.patch.object(hc.os, "getcwd", return_value=str(cwd or self.project)), \
+                mock.patch.object(hc, "WINDOWS", windows, create=True), \
+                mock.patch.object(hc.subprocess, "run", **run_options) as run:
+            yield run
+
+    def launched(self, command, *path, **options):
+        with self.environment(*path, **options) as run:
+            hc.run_command(command, 7)
+        run.assert_called_once()
+        return run.call_args.args[0]
+
+    def assert_refused(self, kind, command, *path, **options):
+        with self.environment(*path, **options) as run, self.assertRaises(hc.CheckError) as ctx:
+            hc.run_command(command, 7)
+        self.assertEqual(ctx.exception.kind, kind)
+        run.assert_not_called()
+
+    def test_launches_absolute_tool_without_shell_and_with_timeout(self):
+        with self.environment(self.host) as run:
+            self.assertEqual(hc.run_command(self.GH, 7), (0, "out", ""))
         args, kwargs = run.call_args
-        self.assertEqual(args[0], ["gh", "api", "x"])
+        self.assertEqual(args[0], [str(self.gh), "api", "x"])
+        self.assertEqual(kwargs["cwd"], str(self.host))
         self.assertIs(kwargs["shell"], False)
         self.assertEqual(kwargs["timeout"], 7)
         self.assertIs(kwargs["stdin"], subprocess.DEVNULL)
+        for name, value in (("GH_PROMPT_DISABLED", "1"), ("GH_NO_UPDATE_NOTIFIER", "1"), ("NO_COLOR", "1"),
+                            ("SYNTHETIC_SETTING", "kept"), ("PATH", str(self.host))):
+            self.assertEqual(kwargs["env"][name], value)
 
     def test_launch_failures_are_classified(self):
         cases = (
@@ -426,10 +522,104 @@ class RunCommandTests(unittest.TestCase):
             (PermissionError(13, "Permission denied"), "permission"),
         )
         for error, kind in cases:
-            with self.subTest(kind), mock.patch.object(hc.subprocess, "run", side_effect=error), \
+            with self.subTest(kind), self.environment(self.host, side_effect=error), \
                     self.assertRaises(hc.CheckError) as ctx:
                 hc.run_command(["gh", "api", "x"], 7)
             self.assertEqual(ctx.exception.kind, kind)
+
+    def test_untrusted_path_entries_are_not_searched(self):
+        self.place(self.project / "bin" / "gh")
+        (self.project / "alias").mkdir()
+        (self.project / "alias" / "gh").symlink_to(self.gh)
+        (self.tmp / "linked").symlink_to(self.project / "bin", target_is_directory=True)
+        entries = ("", ".", "bin", self.project / "bin", self.project / "alias", self.tmp / "linked")
+        for entry in entries:
+            with self.subTest(entry=str(entry)):
+                self.assert_refused("missing_tool", self.GH, entry)
+        self.assertEqual(self.launched(self.GH, *entries, self.host)[0], str(self.gh))
+
+    def test_unsafe_link_targets_are_refused(self):
+        link = self.links / "gh"
+        for target in (self.place(self.project / "bin" / "gh"), self.tmp / "absent", self.project):
+            with self.subTest(target=target.name):
+                link.unlink(missing_ok=True)
+                link.symlink_to(target)
+                self.assert_refused("unsafe_tool", self.GH, self.links)
+
+    def test_scripts_and_shared_launchers_are_unsupported(self):
+        script = self.place(self.tmp / "scripts" / "gh", b"#!/bin/sh\n")
+        self.assert_refused("unsupported_tool", self.GH, script.parent)
+        (self.links / "gh").symlink_to(self.place(self.host / "launcher"))
+        self.assert_refused("unsupported_tool", self.GH, self.links)
+
+    def test_profile_installation_works_from_home_and_from_a_project(self):
+        profile = self.place(self.home / ".local" / "bin" / "gh")
+        (self.home / ".git").mkdir()
+        for cwd in (self.home, self.project, self.tmp):
+            with self.subTest(cwd=cwd.name):
+                self.assertEqual(self.launched(self.GH, profile.parent, cwd=cwd)[0], str(profile))
+
+    def test_project_root_is_found_from_subdirectories_and_unmarked_folders(self):
+        nested = self.project / "src"
+        nested.mkdir()
+        self.place(self.project / "bin" / "gh")
+        self.assert_refused("missing_tool", self.GH, self.project / "bin", cwd=nested)
+        plain = self.home / "plain"
+        self.place(plain / "bin" / "gh")
+        self.assert_refused("missing_tool", self.GH, plain / "bin", cwd=plain)
+
+    def test_unavailable_tools_and_directories_do_not_spawn(self):
+        self.assert_refused("missing_tool", self.GH, self.tmp / "absent")
+        self.assert_refused("unsupported_tool", ["other", "x"], self.host)
+        with mock.patch.object(hc.os.path, "isdir", return_value=False):
+            self.assert_refused("unsafe_cwd", self.GH, self.host)
+        with self.environment(self.host) as run, \
+                mock.patch.object(hc.os, "getcwd", side_effect=FileNotFoundError()), \
+                self.assertRaises(hc.CheckError) as ctx:
+            hc.run_command(self.GH, 7)
+        self.assertEqual(ctx.exception.kind, "unsafe_cwd")
+        run.assert_not_called()
+
+    def test_unresolved_tools_leave_status_unknown(self):
+        pkg = make_package(self.tmp / "pkg")
+        publish(pkg)
+        with self.environment(self.tmp / "absent") as run:
+            result, code = hc.check_status(pkg, hc.run_command)
+        self.assertEqual((result["freshness"], result["ready"], code), ("unknown", False, hc.EXIT_UNKNOWN))
+        self.assertEqual(result["unverified"]["kind"], "missing_tool")
+        self.assertEqual(result["installation"]["state"], "unknown")
+        run.assert_not_called()
+
+    def test_official_codex_entrypoint_uses_verified_node(self):
+        entry = self.codex_package(self.home / "npm" / "lib")
+        (self.links / "codex").symlink_to(entry)
+        self.assert_refused("missing_tool", self.CODEX, self.links, self.host)
+        node = self.place(self.host / "node")
+        self.assertEqual(self.launched(self.CODEX, self.links, self.host),
+                         [str(node), str(entry), "plugin", "list"])
+        self.codex_package(self.home / "npm" / "lib", name="other")
+        self.assert_refused("unsupported_tool", self.CODEX, self.links, self.host)
+
+    def test_windows_uses_native_executables_only(self):
+        native = self.place(self.tmp / "apps" / "GH.EXE", self.NATIVE_WINDOWS)
+        (self.links / "gh.exe").symlink_to(native)
+        self.assertEqual(self.launched(self.GH, self.links, windows=True), [str(native), "api", "x"])
+        self.assert_refused("missing_tool", self.GH, self.host, windows=True)
+        for suffix in (".cmd", ".bat"):
+            with self.subTest(suffix):
+                wrapper = self.place(self.tmp / suffix[1:] / f"gh{suffix}", b"@echo off\n")
+                self.assert_refused("unsupported_tool", self.GH, wrapper.parent, windows=True)
+
+    def test_windows_codex_package_does_not_use_its_batch_wrapper(self):
+        prefix = self.home / "npm"
+        self.place(prefix / "codex.cmd", b"@echo off\n")
+        node = self.place(self.host / "node.exe", self.NATIVE_WINDOWS)
+        self.assert_refused("unsupported_tool", self.CODEX, prefix, self.host, windows=True)
+        entry = self.codex_package(prefix)
+        self.assertEqual(self.launched(self.CODEX, prefix, self.host, windows=True),
+                         [str(node), str(entry), "plugin", "list"])
+        self.codex_package(prefix, name="other")
+        self.assert_refused("unsupported_tool", self.CODEX, prefix, self.host, windows=True)
 
     def test_failure_detail_redacts_tokens(self):
         error = hc.classify_failure("gh api", 1, "HTTP 401: Bad credentials ghp_abcDEF1234567890\nsecond line")
@@ -500,6 +690,16 @@ class UpdateTests(TempCase):
                 result, code = hc.run_update(self.local, self.runner())
                 self.assertEqual((result["outcome"], code), ("mismatch", hc.EXIT_MODIFIED))
                 self.assertIsNone(result["installed_revision"])
+
+    def test_unreadable_installed_directory_is_not_a_verified_update(self):
+        extra = self.installed / "skills/extra"
+        extra.mkdir()
+        (extra / "note.md").write_text("unlisted\n", encoding="utf-8")
+        with unreadable(extra):
+            result, code = hc.run_update(self.local, self.runner())
+        self.assertEqual((result["outcome"], code), ("mismatch", hc.EXIT_MODIFIED))
+        self.assertEqual(result["differences"]["unsupported"], ["skills/extra"])
+        self.assertIsNone(result["installed_revision"])
 
     def test_codex_install_receipt_does_not_change_package_freshness(self):
         (self.installed / ".codex-marketplace-install.json").write_text(

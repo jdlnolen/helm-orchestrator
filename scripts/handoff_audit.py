@@ -5,7 +5,12 @@ The host pins the policy outside worker-writable paths and supplies this hook
 through --settings, with onFailure=block. This is a tool-call boundary, not an
 OS sandbox for arbitrary code inside an approved command.
 """
-from __future__ import annotations
+import sys
+
+if __name__ == "__main__" and not sys.flags.isolated:
+    # Exit 2 also blocks the tool call when this runs as a PreToolUse hook.
+    sys.stderr.write("Run the handoff audit helper with an absolute Python path and -I -B.\n")
+    raise SystemExit(2)
 
 import argparse
 import fcntl
@@ -13,7 +18,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import sys
 import time
 
 
@@ -235,10 +239,23 @@ def audit(policy, event, reason):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("policy")
-    parser.add_argument("--claim", choices=("receipt", "start"))
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--claim", choices=("receipt", "start"))
+    action.add_argument("--release", action="store_true", help="seal the completed receipt turn once")
     parser.add_argument("--task-id")
     parser.add_argument("--recipient")
     args = parser.parse_args()
+    if args.release:
+        if args.task_id or args.recipient:
+            parser.error("--release takes only the pinned policy")
+        try:
+            receipt = release_work(json.loads(Path(args.policy).read_text()))
+        except FileExistsError:
+            parser.exit(2, "Release already sealed. Keep the existing receipt.\n")
+        except (AttributeError, KeyError, OSError, TypeError, ValueError):
+            parser.exit(2, "Cannot seal the release. Check the completed acknowledgment and pinned evidence.\n")
+        print(json.dumps(receipt))
+        return
     if args.claim:
         if not args.task_id or not args.recipient:
             parser.error("--claim needs --task-id and --recipient")
