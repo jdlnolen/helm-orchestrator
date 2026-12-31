@@ -83,8 +83,8 @@
     },
     {
       "path": "scripts/managed_recall.py",
-      "sha256": "ca50d850e3c06446b1fb9997f4d1dafcb3dbee12d20b01a5322bd954d6750965",
-      "size": 14409
+      "sha256": "6edc96aa54aaf87a611f11195b523c0be62344634003bc10252c08e77c315dcc",
+      "size": 14529
     },
     {
       "path": "scripts/native_review_preflight.py",
@@ -323,8 +323,8 @@
     },
     {
       "path": "tests/test_managed_recall.py",
-      "sha256": "6b89975ad4636c263f26f08eff69329fd1c29f3036ddc0fc1de5c88ff40f9e87",
-      "size": 11372
+      "sha256": "8ee5aa4a867eace34270bd4608bcba1e913a062c5f1cee828ac7a12f2c18dc76",
+      "size": 11425
     },
     {
       "path": "tests/test_native_review_preflight.py",

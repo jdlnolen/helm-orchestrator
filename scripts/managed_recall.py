@@ -11,6 +11,7 @@ import re
 import subprocess
 import stat
 import tempfile
+import time
 import sys
 import uuid
 
@@ -76,15 +77,16 @@ def _run(command, input_text=None):
         try:
             process.communicate(input=input_text, timeout=TIMEOUT)
         except BaseException:
-            _stop_process(process, signal.SIGTERM)
-            try:
-                process.communicate(timeout=2)
-            except subprocess.TimeoutExpired:
+            # Keep the leader unreaped until both group signals are sent. A
+            # descendant may outlive a leader that exits during graceful stop.
+            if process.returncode is None:
+                _stop_process(process, signal.SIGTERM)
+                time.sleep(0.1)
                 _stop_process(process, signal.SIGKILL)
-                try:
-                    process.wait(timeout=2)
-                except subprocess.TimeoutExpired:
-                    pass
+            try:
+                process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                pass
             finally:
                 if process.stdin is not None:
                     process.stdin.close()

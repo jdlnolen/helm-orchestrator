@@ -182,7 +182,7 @@ class ManagedRecallTests(unittest.TestCase):
             "import pathlib, subprocess, sys, time\n"
             + "subprocess.Popen([sys.executable, '-c', "
             + repr(
-                "import pathlib,time; pathlib.Path("
+                "import pathlib,time,signal; signal.signal(signal.SIGTERM,signal.SIG_IGN); pathlib.Path("
                 + repr(str(started_marker))
                 + ").touch(); time.sleep(2); pathlib.Path("
                 + repr(str(child_marker))
