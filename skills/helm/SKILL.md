@@ -71,7 +71,7 @@ For every new coding task routed through Helm, run the [host-first Claude Code c
 
 ## Require a code security sweep
 
-Apply [the mandatory security sweep](references/security-sweep.md) at the final gate before end-user acceptance testing, external delivery, production deployment, or release publication or installation. Internal development, integration and developer tests proceed with the gate pending. Keep native security hooks and normal controls active. Require Daybreak, applicable Security Guidance evidence, independent Astra and Fable reviews, and Sol verification before final delivery.
+Apply [the mandatory security sweep](references/security-sweep.md) at the final gate before end-user acceptance testing, external delivery, production deployment, or release publication or installation. Internal development, integration and developer tests proceed with the gate pending. Keep native security hooks and normal controls active. Require independent OpenAI Daybreak and Anthropic Claude Security reviews of the exact candidate, applicable Security Guidance hook evidence, and Sol's final reconciliation and approval before final delivery. Provider independence does not require fixed reviewer models.
 
 ## Use Sol reviewers
 

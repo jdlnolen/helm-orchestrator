@@ -38,8 +38,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "9d38fb0a061b1f9bc9d1e3aeb2edb3984aba732e42b61ab34eab361f228abe84",
-      "size": 41691
+      "sha256": "6511ea07b569de7b2fbe9bdba7f42a471789c12ad16e9ffdb76acc83c8fc9ff6",
+      "size": 42056
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -98,8 +98,8 @@
     },
     {
       "path": "scripts/security_sweep.py",
-      "sha256": "060b38343025cfc8aaf81a663fe64a034f0d70197c32cf1f8676c2e8af635669",
-      "size": 8752
+      "sha256": "cf1e0e28ff85827791c6a843e2d1c7f487f9e9ca25edfba757936ce7a63a95d0",
+      "size": 9848
     },
     {
       "path": "scripts/worker_startup.py",
@@ -118,8 +118,8 @@
     },
     {
       "path": "skills/helm/SKILL.md",
-      "sha256": "93cdf7319c3991babf0244c4312db35da7ee269a9355ad38c3b0c31d38b678a8",
-      "size": 21402
+      "sha256": "f109d5a256efc8e88d9fe183e9f1967d3596f5601ee0c20998270d2a4f6ce583",
+      "size": 21535
     },
     {
       "path": "skills/helm/agents/openai.yaml",
@@ -218,13 +218,13 @@
     },
     {
       "path": "skills/helm/references/reviewers.md",
-      "sha256": "4be8a9554d8d080e49204002f2bb079e22fde48fda72188545a6456061f68c54",
-      "size": 3516
+      "sha256": "32db137b808926dcfcaeb2fcc3ed464beb785392fa1f3f5d171e13da3c47045e",
+      "size": 3746
     },
     {
       "path": "skills/helm/references/security-sweep.md",
-      "sha256": "b56594e64387c2fa1d457b38d6c8ac5812a9f765c047818a74f16ff3897a9134",
-      "size": 17425
+      "sha256": "89057ddc9648561c4c2ac118d5d2de283d0114ee17790d7a4485a6abc8a97266",
+      "size": 19419
     },
     {
       "path": "skills/helm/references/terminal-approvals.md",
@@ -338,8 +338,8 @@
     },
     {
       "path": "tests/test_security_sweep.py",
-      "sha256": "0752857fc1bd4fd2b8b402a84be263796eceda346062642d0eb92bfe5cd0ab7d",
-      "size": 5428
+      "sha256": "c6fc1cdc1124dabba9d8f46d6eb177f29f551248f802465baa761823e0248e1c",
+      "size": 16174
     },
     {
       "path": "tests/test_worker_startup.py",

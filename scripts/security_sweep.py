@@ -11,6 +11,21 @@ import json
 import re
 from pathlib import Path
 
+SCHEMA = 2
+PROVIDER_SERVICES = {
+    'openai': ('daybreak',),
+    'anthropic': ('claude-security-plugin', 'claude-security-repo-scanner'),
+}
+GUIDANCE_PROVIDER = 'security-guidance@claude-plugins-official'
+
+
+def nonblank(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def identifier(value):
+    return nonblank(value) and value == value.strip()
+
 
 def finding_errors(role, findings):
     if not isinstance(findings, list):
@@ -22,58 +37,97 @@ def finding_errors(role, findings):
             continue
         if finding['severity'] in ('critical', 'high'):
             problems.append(f'{role}: blocking {finding["severity"]} finding on current snapshot')
-        elif (finding.get('disposition') not in ('resolved', 'accepted')
-              or not isinstance(finding.get('rationale'), str) or not finding['rationale'].strip()):
+        elif finding.get('disposition') not in ('resolved', 'accepted') or not nonblank(finding.get('rationale')):
             problems.append(f'{role}: unresolved {finding["severity"]} finding')
     return problems
 
 
-def plugin_errors(plugins, snapshot, target, scope, claude_actions, used_receipts):
-    if not isinstance(plugins, dict) or set(plugins) != {'daybreak', 'security_guidance'}:
-        return ['Daybreak and Security Guidance evidence required']
+def coverage_complete(coverage):
+    if (not isinstance(coverage, dict) or coverage.get('complete') is not True
+            or not nonblank(coverage.get('summary'))):
+        return False
+    limitations = coverage.get('limitations')
+    return isinstance(limitations, list) and all(nonblank(item) for item in limitations)
+
+
+def review_errors(review, snapshot, target, scope):
+    role = review['role']
     problems = []
-    receipts = list(used_receipts)
-    for role, provider in [('daybreak', 'defense-factory@openai-curated-remote'), ('security_guidance', 'security-guidance@claude-plugins-official')]:
-        entry = plugins[role]
-        if (not isinstance(entry, dict) or entry.get('provider') != provider
-                or entry.get('snapshot') != snapshot or not isinstance(entry.get('receipt'), str)
-                or not entry['receipt'].strip() or entry['receipt'] != entry['receipt'].strip()):
-            problems.append(f'{role}: missing or stale verified evidence')
-            continue
-        receipts.append(entry['receipt'].casefold())
-        status = entry.get('status')
-        if role == 'daybreak':
-            if (status != 'completed' or entry.get('target') != target or entry.get('scope') != scope
-                    or not isinstance(entry.get('version'), str) or not entry['version'].strip()):
-                problems.append('daybreak: completed scan of exact candidate and scope required')
-        else:
-            if (not isinstance(entry.get('revision'), str) or not re.fullmatch(r'(?:[0-9a-f]{40}|[0-9a-f]{64})', entry['revision'])
-                    or entry.get('preflight_verified') is not True or entry.get('actions') != claude_actions):
-                problems.append('security_guidance: verified preflight and action history required')
-            if status != ('completed' if claude_actions else 'not_applicable'):
-                problems.append('security_guidance: verified applicable hook evidence required')
-            hooks = entry.get('hooks')
-            if not isinstance(hooks, dict) or set(hooks) != set(claude_actions):
-                problems.append('security_guidance: missing applicable hook reports')
-            elif any(not isinstance(hook, dict) or hook.get('status') != 'completed'
-                     or hook.get('snapshot') != snapshot or hook.get('revision') != entry.get('revision')
-                     or hook.get('covers_all_actions') is not True
-                     or not isinstance(hook.get('receipt'), str) or not hook['receipt'].strip() or hook['receipt'] != hook['receipt'].strip()
-                     for hook in hooks.values()):
-                problems.append('security_guidance: incomplete hook report')
-            else:
-                receipts.extend(hook['receipt'].casefold() for hook in hooks.values())
-        problems.extend(finding_errors(role, entry.get('findings')))
+    if review.get('provider') != role:
+        problems.append(f'{role}: provider mismatch')
+    if review.get('service') not in PROVIDER_SERVICES[role]:
+        problems.append(f'{role}: unsupported security service')
+    if review.get('status') != 'completed' or review.get('complete') is not True:
+        problems.append(f'{role}: incomplete review')
+    if review.get('snapshot') != snapshot:
+        problems.append(f'{role}: stale review')
+    if review.get('target') != target or review.get('scope') != scope:
+        problems.append(f'{role}: review of exact candidate and scope required')
+    for field in ('version', 'run_id', 'receipt'):
+        if not identifier(review.get(field)):
+            problems.append(f'{role}: missing verified {field}')
+    for field in ('requested_model', 'model', 'requested_effort', 'observed_effort'):
+        if not nonblank(review.get(field)):
+            problems.append(f'{role}: missing {field}; record unknown when unavailable')
+    if not coverage_complete(review.get('coverage')):
+        problems.append(f'{role}: complete verified coverage required')
+    problems.extend(finding_errors(role, review.get('findings')))
+    return problems
+
+
+def sol_errors(sol, snapshot, reviews):
+    if (not isinstance(sol, dict) or sol.get('verified') is not True or sol.get('snapshot') != snapshot
+            or sol.get('model') != 'gpt-6.1-sol' or sol.get('requested_model') != sol.get('model')
+            or not identifier(sol.get('receipt'))):
+        return ['Sol verification required']
+    problems = []
+    if sol.get('approved') is not True:
+        problems.append('Sol approval required')
+    reconciled = sol.get('reconciled_review_receipts')
+    current = [review['receipt'] for review in reviews if identifier(review.get('receipt'))]
+    if (not isinstance(reconciled, list) or len(reconciled) != 2
+            or not all(isinstance(item, str) for item in reconciled) or sorted(reconciled) != sorted(current)):
+        problems.append('Sol reconciliation of both current reviews required')
+    return problems
+
+
+def guidance_errors(plugins, snapshot, claude_actions):
+    """Return the problems and the receipts for the additional native hook evidence."""
+    if not isinstance(plugins, dict) or set(plugins) != {'security_guidance'}:
+        return ['Security Guidance evidence required'], []
+    problems = []
     if 'edit' in claude_actions and 'stop' not in claude_actions:
         problems.append('security_guidance: edited candidate requires completed Stop review')
-    if len(set(receipts)) != len(receipts):
-        problems.append('distinct provider evidence receipts required')
-    return problems
+    entry = plugins['security_guidance']
+    if (not isinstance(entry, dict) or entry.get('provider') != GUIDANCE_PROVIDER
+            or entry.get('snapshot') != snapshot or not identifier(entry.get('receipt'))):
+        problems.append('security_guidance: missing or stale verified evidence')
+        return problems, []
+    receipts = [entry['receipt']]
+    if (not isinstance(entry.get('revision'), str) or not re.fullmatch(r'(?:[0-9a-f]{40}|[0-9a-f]{64})', entry['revision'])
+            or entry.get('preflight_verified') is not True or entry.get('actions') != claude_actions):
+        problems.append('security_guidance: verified preflight and action history required')
+    if entry.get('status') != ('completed' if claude_actions else 'not_applicable'):
+        problems.append('security_guidance: verified applicable hook evidence required')
+    hooks = entry.get('hooks')
+    if not isinstance(hooks, dict) or set(hooks) != set(claude_actions):
+        problems.append('security_guidance: missing applicable hook reports')
+    elif any(not isinstance(hook, dict) or hook.get('status') != 'completed'
+             or hook.get('snapshot') != snapshot or hook.get('revision') != entry.get('revision')
+             or hook.get('covers_all_actions') is not True or not identifier(hook.get('receipt'))
+             for hook in hooks.values()):
+        problems.append('security_guidance: incomplete hook report')
+    else:
+        receipts.extend(hook['receipt'] for hook in hooks.values())
+    problems.extend(finding_errors('security_guidance', entry.get('findings')))
+    return problems, receipts
 
 
 def errors(record, expected_snapshot, target, scope, claude_actions):
     if not isinstance(record, dict):
         return ['invalid receipt']
+    if type(record.get('schema')) is not int or record['schema'] != SCHEMA:
+        return ['receipt schema 2 required']
     snapshot = record.get('snapshot')
     if not isinstance(snapshot, str) or not re.fullmatch(r'[0-9a-f]{64}', snapshot):
         return ['invalid snapshot digest']
@@ -81,40 +135,27 @@ def errors(record, expected_snapshot, target, scope, claude_actions):
         return ['stale snapshot digest']
     reviews = record.get('reviews')
     if not isinstance(reviews, list) or len(reviews) != 2 or not all(isinstance(review, dict) for review in reviews):
-        return ['two independent reviews required']
-    if {review.get('role') for review in reviews if isinstance(review.get('role'), str)} != {'astra', 'fable'}:
-        return ['Astra and Fable reviews required']
+        return ['two independent provider reviews required']
+    if {review.get('role') for review in reviews if isinstance(review.get('role'), str)} != set(PROVIDER_SERVICES):
+        return ['one OpenAI and one Anthropic review required']
     problems = []
-    receipts = []
-    for review in reviews:
-        role = review['role']
-        model = review.get('model')
-        pattern = r'gpt-[0-9]+(?:\.[0-9]+)*-astra' if role == 'astra' else r'claude-fable-5-2'
-        if not isinstance(model, str) or not re.fullmatch(pattern, model) or review.get("requested_model") != model:
-            problems.append(f'{role}: served model mismatch')
-        receipt = review.get('receipt')
-        if not isinstance(receipt, str) or not receipt.strip() or receipt != receipt.strip():
-            problems.append(f'{role}: missing verified receipt')
-        else:
-            receipts.append(receipt.casefold())
-        if review.get('requested_effort') != 'medium' or not review.get('observed_effort'):
-            problems.append(f'{role}: missing effort evidence')
-        if review.get('snapshot') != snapshot or review.get('complete') is not True:
-            problems.append(f'{role}: incomplete or stale review')
-        problems.extend(finding_errors(role, review.get('findings')))
-    if len(set(receipts)) != 2:
-        problems.append('distinct review receipts required')
-    sol = record.get('sol')
-    if (not isinstance(sol, dict) or sol.get('verified') is not True or sol.get('snapshot') != snapshot
-            or sol.get('model') != 'gpt-6.1-sol' or sol.get('requested_model') != sol.get('model')
-            or not isinstance(sol.get('receipt'), str) or not sol['receipt'].strip()
-            or sol['receipt'].casefold() in receipts):
-        problems.append('Sol verification required')
-    if not isinstance(target, str) or not re.fullmatch(r'(?:[0-9a-f]{40}|[0-9a-f]{64})', target) or not isinstance(scope, str) or not scope.strip() or scope != scope.strip():
+    if (not isinstance(target, str) or not re.fullmatch(r'(?:[0-9a-f]{40}|[0-9a-f]{64})', target)
+            or not identifier(scope)):
         problems.append('independently pinned scan target and scope required')
-    if isinstance(sol, dict) and isinstance(sol.get('receipt'), str):
-        receipts.append(sol['receipt'].strip().casefold())
-    problems.extend(plugin_errors(record.get('plugins'), snapshot, target, scope, claude_actions, receipts))
+    for review in reviews:
+        problems.extend(review_errors(review, snapshot, target, scope))
+    sol = record.get('sol')
+    problems.extend(sol_errors(sol, snapshot, reviews))
+    hook_problems, hook_receipts = guidance_errors(record.get('plugins'), snapshot, claude_actions)
+    problems.extend(hook_problems)
+    # One review may use its run ID as its receipt. Separate evidence records may not share either value.
+    evidence = [{review[field].casefold() for field in ('run_id', 'receipt') if identifier(review.get(field))}
+                for review in reviews]
+    if isinstance(sol, dict) and identifier(sol.get('receipt')):
+        evidence.append({sol['receipt'].casefold()})
+    evidence.extend({receipt.casefold()} for receipt in hook_receipts)
+    if sum(len(values) for values in evidence) != len(set().union(*evidence)):
+        problems.append('distinct run and receipt evidence required')
     return problems
 
 
@@ -134,7 +175,7 @@ def main():
     parser.add_argument('--snapshot', required=True, help='Independently verified packet SHA-256')
     parser.add_argument('--target', required=True, help='Independently verified immutable candidate commit or tree SHA')
     parser.add_argument('--scope', required=True, help='Independently verified scan scope descriptor')
-    parser.add_argument('--claude-actions', required=True,  help='Actions from verified native Claude history')
+    parser.add_argument('--claude-actions', required=True, help='Actions from verified native Claude history')
     args = parser.parse_args()
     try:
         snapshot = hashlib.sha256(args.packet.read_bytes()).hexdigest()

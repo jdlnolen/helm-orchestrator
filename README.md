@@ -2,7 +2,7 @@
 
 Helm helps you start or resume a project in Codex. Give it a goal or a task. It helps you choose a workflow, supervise the work, and record the result and next step on the project dashboard.
 
-> **New in 0.2.6**. Optional Folder Agent managed lesson recall at planning and review checkpoints, with versioned use receipts and bounded local input. Existing authorization, workflow, and release gates still apply.
+> **New in 0.2.6**. Optional Folder Agent managed lesson recall at planning and review checkpoints, with versioned use receipts and bounded local input. The final security gate now requires independent OpenAI Daybreak and Anthropic Claude Security reviews, without fixed reviewer models. Existing authorization, workflow, and other release gates still apply.
 
 [Get started](#get-started) · [Choose a command](#choose-a-command) · [Sample dashboard](#sample-dashboard) · [How Helm works](#how-helm-works) · [Skills and plugins](#skills-and-plugins) · [Troubleshooting](#troubleshooting) · [Workflow reference](#workflow-reference) · [Model assignments](#model-assignments)
 
@@ -311,7 +311,7 @@ Before a shared revision, Helm reads the current source and preserves human edit
 
 ### Use Sol reviewers
 
-Run the full code security sweep just before final end-user acceptance testing, external delivery, production deployment, or release publication or installation. Daybreak scans the exact final candidate, Astra and Fable review it independently, and Sol verifies the gate. Internal builds, fixes, integration, and developer tests can proceed with the gate pending. Keep native Security Guidance hooks active and retain their applicable evidence. High and critical findings block final delivery until corrected. Record the gate state on the dashboard and X-ray. [Mandatory code security sweep](skills/helm/references/security-sweep.md)
+Run the full code security sweep just before final end-user acceptance testing, external delivery, production deployment, or release publication or installation. OpenAI Daybreak and Anthropic Claude Security independently review the exact final candidate. The Claude Security plugin or its official on-demand repository scanner can supply the Anthropic review. Sol reconciles both results and gives final approval. Internal builds, fixes, integration, and developer tests can proceed with the gate pending. Keep native Security Guidance hooks active and retain their applicable evidence. These hooks are an additional safeguard and do not replace the Anthropic review. High and critical findings block final delivery until corrected. Record the gate state on the dashboard and X-ray. [Mandatory code security sweep](skills/helm/references/security-sweep.md)
 
 Helm assigns independent reviewers to Sol 6.1 at Extra High by default. This includes reviews inside Engineering and Writing workflows. Separate contexts and reviewer lenses provide independent perspectives. An applicable explicit task or reviewer override retains its stated scope, including a user-selected lower effort. A request for named Fable or Astra reviewers overrides this default for that review. [Reviewer allocation](skills/helm/references/reviewers.md)
 
