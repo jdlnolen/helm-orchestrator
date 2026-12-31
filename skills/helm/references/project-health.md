@@ -14,7 +14,7 @@ Run the normal fresh Helm enabled/current check. Then, before any other check or
 - the actual project root and its instructions;
 - the authoritative status, brief, handoff and registry records, kept separate from dated history;
 - current implementation owners and any active worker's owned paths;
-- the Git worktree inventory: branches, worktrees, and dirty, untracked and staged files. Use the trusted host Git without running repository-configured helpers or hooks. If that is not possible, record the Git state as unknown.
+- the Git worktree inventory: branches, worktrees, and dirty, untracked and staged files. First apply [the Git check](../../model-handoff/SKILL.md#check-git-helpers-before-you-run-git). Use the verified host Git without running repository-configured helpers or hooks. If that is not possible, record the Git state as unknown.
 
 Preserve dirty, untracked and staged work, evidence, immutable studies and concurrent owners. If the root or the authoritative record is ambiguous, ask one focused question. A home, date or chat container is not the project.
 

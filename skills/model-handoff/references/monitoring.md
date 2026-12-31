@@ -12,14 +12,14 @@ Prepare and verify the [bounded startup driver](bounded-startup.md) before launc
 
 Choose an available supervision path on the authorized host. A tool-owned PTY supports active-turn monitoring only unless its lifetime has been verified. For work that must survive the Codex turn or a later heartbeat, use a dedicated tmux server if installed, or a verified equivalent durable background runner. Do not leave a heartbeat pointing to a terminal that may disappear when the turn ends. Never attach to an existing user session.
 
-Give each run a unique ID and an authorized scratch directory outside committed source. Store a task packet and `run.json` there. Use a dedicated tmux socket name such as `model-handoff-<unique-id>` and a matching session name. Do not use the user's default tmux server. Before launching, supply a minimal task-owned tmux config with:
+Give each run a unique, opaque ID and an authorized, owner-only scratch directory outside committed source and the package. Store the task packet and `run.json` there with owner-only access. Record the packet digest. Do not use a project, customer, or task name in the ID or session label. Use a dedicated tmux socket name such as `model-handoff-<unique-id>` and a matching session name. Do not use the user's default tmux server. Before launching, supply a minimal task-owned tmux config with:
 
 ```tmux
 set-option -g remain-on-exit on
 set-option -g history-limit 20000
 ```
 
-This preserves a pane's output and exit status even if the worker exits. Start the isolated server with that configuration, the project as its working directory, and the worker's argument vector. Check the host's tmux syntax first. Prefer `subprocess.run([...])` or correct shell quoting when constructing commands. Never interpolate a prompt as unquoted shell code. Record ownership before sending any implementation prompt.
+This preserves a pane's output and exit status even if the worker exits. Start the isolated server with that configuration, the project as its working directory, and the worker's argument vector. Check the host's tmux syntax first. Prefer `subprocess.run([...])` or correct shell quoting when constructing commands. Do not put a prompt, task packet, or private context in any argument vector. This includes the tmux command, its child command, and each wrapper. Record ownership before sending any implementation prompt.
 
 Useful read-only inspection commands, with the run's exact identifiers substituted:
 
@@ -28,7 +28,7 @@ tmux -L "<socket>" capture-pane -p -t "<session>:0.0" -S -200
 tmux -L "<socket>" display-message -p -t "<session>:0.0" '#{pane_dead}|#{pane_dead_status}|#{pane_current_command}'
 ```
 
-Retain a bounded local snapshot when an event changes. Do not copy raw terminal logs containing private code into chat or a shared repository. Send supervisory input only at an observed idle prompt with no pending user question, or to interrupt this task when required. Before sending input, capture the pane again and check that its state still matches. Use literal input followed by a separate Enter, or a task-owned buffer with bracketed paste for multiline packets.
+Retain a bounded local snapshot when an event changes. Do not copy raw terminal logs containing private code into chat or a shared repository. Send supervisory input only at an observed idle prompt with no pending user question, or to interrupt this task when required. Before sending input, capture the pane again and check that its state still matches. Send text through the session input. With tmux, load a task-owned buffer from stdin with `load-buffer -`, paste it with bracketed paste, and then send Enter separately. Use `send-keys` for control keys only, because its text is a command argument.
 
 A successful send is not proof that the complete assignment arrived. Prefer a short pointer to an authorized task file for long packets. Verify the received text or the worker's complete readback of the referenced scope, ownership and prohibitions before relying on the assignment; use a read-and-acknowledge step when receipt is uncertain. If a packet was truncated, interrupt only the task-owned worker, inspect what it did, preserve its changes and resend through a short file pointer or verified paste. Verify the replacement before continuing. Recovery does not authorize answering a pending user question or permission prompt.
 
@@ -142,7 +142,7 @@ Record the task pane's PID (`#{pane_pid}`) and its owned descendant processes an
 
 Send an interrupt to this task's foreground work, then inspect the owned process tree. An idle Claude process may remain alive, but its tool processes must have stopped and it must no longer have implementation work in flight. If necessary, terminate only processes or groups whose task ownership is still established. Do not select options on a quota menu, signal an unrelated server, or assume closing a pane stopped detached descendants. If process inspection is denied or ownership is uncertain, report that limitation and do not launch a competing writer.
 
-After cessation is verified, preserve the current scoped diff, relevant task-created untracked files, test results, and remaining work. Keep the user's changes. Do not stash, reset, clean, or create a commit just to transfer ownership. Give Astra this post-cancellation checkpoint. An automated heartbeat must observe the recorded cancellation/handoff phase before attempting a transition.
+After cessation is verified, apply [the Git check](../SKILL.md#check-git-helpers-before-you-run-git) before you read Git state. Then preserve the current scoped diff, relevant task-created untracked files, test results, and remaining work. Keep the user's changes. Do not stash, reset, clean, or create a commit just to transfer ownership. Give Astra this post-cancellation checkpoint. An automated heartbeat must observe the recorded cancellation/handoff phase before attempting a transition.
 
 ## Close a completed task's session
 

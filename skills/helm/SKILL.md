@@ -73,6 +73,8 @@ For every new coding task routed through Helm, run the [host-first Claude Code c
 
 Before a route executes project-defined code, configuration, checks, renderers, or document builds, apply [the shared execution prerequisite](../model-handoff/SKILL.md#establish-worker-execution-containment). Keep the normal path for trusted, already-authorized work. For lower-trust or uncertain source without verified containment, record the check as not run or the render or review as pending. Check-only health executes no project command.
 
+Before the first Git command in an imported repository or a repository with uncertain provenance, apply [the Git check](../model-handoff/SKILL.md#check-git-helpers-before-you-run-git). Apply it on `start`, `import`, `work`, `health`, and resume, and before you stage, commit, or push.
+
 ## Require a code security sweep
 
 Apply [the mandatory security sweep](references/security-sweep.md) at the final gate before end-user acceptance testing, external delivery, production deployment, or release publication or installation. Internal development, integration and developer tests proceed with the gate pending. Keep native security hooks and normal controls active. Require independent OpenAI Daybreak and Anthropic Claude Security reviews of the exact candidate, applicable Security Guidance hook evidence, and Sol's final reconciliation and approval before final delivery. Provider independence does not require fixed reviewer models.
