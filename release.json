@@ -13,8 +13,8 @@
     },
     {
       "path": ".github/ISSUE_TEMPLATE/helm-error.md",
-      "sha256": "fc466158e866e45eb384888f4aeccc13f4f4798f61a944dc209d697222530d32",
-      "size": 1083
+      "sha256": "4eefc0885edc0e5507a5cf0bf5515eefe882f1340d165f3da8404f9afdb33cff",
+      "size": 1550
     },
     {
       "path": ".gitignore",
@@ -168,8 +168,8 @@
     },
     {
       "path": "skills/helm/references/error-tickets.md",
-      "sha256": "75b2cfd795348c04a0069cb1cf3d72f5e8c8ec1716ebac709d77f1fd381cc615",
-      "size": 5738
+      "sha256": "198597f96e9552984add859d985e41ac38988f48355757c6c32a9cbeee72491b",
+      "size": 8646
     },
     {
       "path": "skills/helm/references/lean-blueprint.md",
