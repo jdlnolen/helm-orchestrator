@@ -11,14 +11,10 @@ import json
 import re
 from pathlib import Path
 
-SCHEMA = 2
-PROVIDER_SERVICES = {
-    'openai': ('daybreak',),
-    'anthropic': ('claude-security-plugin', 'claude-security-repo-scanner'),
-}
+SCHEMA = 3
+SCANNER_ROLE = 'anthropic'
+SCANNER_SERVICES = ('claude-security-plugin', 'claude-security-repo-scanner')
 GUIDANCE_PROVIDER = 'security-guidance@claude-plugins-official'
-COMPLETION_KIND = 'daybreak-native-completion'
-COMPLETION_FIELDS = {'kind', 'native_status', 'finding_count', 'source_coverage', 'limitations'}
 
 
 def nonblank(value):
@@ -52,37 +48,12 @@ def coverage_complete(coverage):
     return isinstance(limitations, list) and all(nonblank(item) for item in limitations)
 
 
-def completion_errors(review):
-    """Check Daybreak completion evidence, which leaves file-level source coverage unknown."""
-    role = review['role']
-    if 'coverage' in review:
-        return [f'{role}: use coverage or completion_evidence, not both']
-    if role != 'openai' or review.get('provider') != role or review.get('service') != 'daybreak':
-        return [f'{role}: native completion evidence is valid only for OpenAI Daybreak']
-    evidence = review['completion_evidence']
-    if not isinstance(evidence, dict) or set(evidence) != COMPLETION_FIELDS:
-        return [f'{role}: invalid native completion evidence']
-    problems = []
-    limitations = evidence['limitations']
-    if (evidence['kind'] != COMPLETION_KIND or evidence['native_status'] != 'completed'
-            or evidence['source_coverage'] != 'unknown' or not isinstance(limitations, list)
-            or not limitations or not all(nonblank(item) for item in limitations)):
-        problems.append(f'{role}: invalid native completion evidence')
-    count, findings = evidence['finding_count'], review.get('findings')
-    # An exact int type rejects booleans. A list length cannot match a negative count.
-    if type(count) is not int or not isinstance(findings, list) or count != len(findings):
-        problems.append(f'{role}: finding_count must equal the number of findings')
-    elif not all(isinstance(finding, dict) and nonblank(finding.get('detail_reference')) for finding in findings):
-        problems.append(f'{role}: finding detail reference required')
-    return problems
-
-
 def review_errors(review, snapshot, target, scope):
     role = review['role']
     problems = []
     if review.get('provider') != role:
         problems.append(f'{role}: provider mismatch')
-    if review.get('service') not in PROVIDER_SERVICES[role]:
+    if review.get('service') not in SCANNER_SERVICES:
         problems.append(f'{role}: unsupported security service')
     if review.get('status') != 'completed' or review.get('complete') is not True:
         problems.append(f'{role}: incomplete review')
@@ -97,14 +68,14 @@ def review_errors(review, snapshot, target, scope):
         if not nonblank(review.get(field)):
             problems.append(f'{role}: missing {field}; record unknown when unavailable')
     if 'completion_evidence' in review:
-        problems.extend(completion_errors(review))
-    elif not coverage_complete(review.get('coverage')):
+        problems.append(f'{role}: completion_evidence is not accepted')
+    if not coverage_complete(review.get('coverage')):
         problems.append(f'{role}: complete verified coverage required')
     problems.extend(finding_errors(role, review.get('findings')))
     return problems
 
 
-def sol_errors(sol, snapshot, reviews):
+def sol_errors(sol, snapshot, review):
     if (not isinstance(sol, dict) or sol.get('verified') is not True or sol.get('snapshot') != snapshot
             or sol.get('model') != 'gpt-6.1-sol' or sol.get('requested_model') != sol.get('model')
             or not identifier(sol.get('receipt'))):
@@ -112,11 +83,9 @@ def sol_errors(sol, snapshot, reviews):
     problems = []
     if sol.get('approved') is not True:
         problems.append('Sol approval required')
-    reconciled = sol.get('reconciled_review_receipts')
-    current = [review['receipt'] for review in reviews if identifier(review.get('receipt'))]
-    if (not isinstance(reconciled, list) or len(reconciled) != 2
-            or not all(isinstance(item, str) for item in reconciled) or sorted(reconciled) != sorted(current)):
-        problems.append('Sol reconciliation of both current reviews required')
+    current = review.get('receipt')
+    if not identifier(current) or sol.get('reconciled_review_receipts') != [current]:
+        problems.append('Sol reconciliation of the current Claude Security review required')
     return problems
 
 
@@ -156,30 +125,29 @@ def errors(record, expected_snapshot, target, scope, claude_actions):
     if not isinstance(record, dict):
         return ['invalid receipt']
     if type(record.get('schema')) is not int or record['schema'] != SCHEMA:
-        return ['receipt schema 2 required']
+        return ['receipt schema 3 required']
     snapshot = record.get('snapshot')
     if not isinstance(snapshot, str) or not re.fullmatch(r'[0-9a-f]{64}', snapshot):
         return ['invalid snapshot digest']
     if snapshot != expected_snapshot:
         return ['stale snapshot digest']
     reviews = record.get('reviews')
-    if not isinstance(reviews, list) or len(reviews) != 2 or not all(isinstance(review, dict) for review in reviews):
-        return ['two independent provider reviews required']
-    if {review.get('role') for review in reviews if isinstance(review.get('role'), str)} != set(PROVIDER_SERVICES):
-        return ['one OpenAI and one Anthropic review required']
+    if not isinstance(reviews, list) or len(reviews) != 1 or not isinstance(reviews[0], dict):
+        return ['exactly one Claude Security review required']
+    review = reviews[0]
+    if review.get('role') != SCANNER_ROLE:
+        return ['Claude Security review role must be anthropic']
     problems = []
     if (not isinstance(target, str) or not re.fullmatch(r'(?:[0-9a-f]{40}|[0-9a-f]{64})', target)
             or not identifier(scope)):
         problems.append('independently pinned scan target and scope required')
-    for review in reviews:
-        problems.extend(review_errors(review, snapshot, target, scope))
+    problems.extend(review_errors(review, snapshot, target, scope))
     sol = record.get('sol')
-    problems.extend(sol_errors(sol, snapshot, reviews))
+    problems.extend(sol_errors(sol, snapshot, review))
     hook_problems, hook_receipts = guidance_errors(record.get('plugins'), snapshot, claude_actions)
     problems.extend(hook_problems)
-    # One review may use its run ID as its receipt. Separate evidence records may not share either value.
-    evidence = [{review[field].casefold() for field in ('run_id', 'receipt') if identifier(review.get(field))}
-                for review in reviews]
+    # The review may use its run ID as its receipt. Separate evidence records may not share either value.
+    evidence = [{review[field].casefold() for field in ('run_id', 'receipt') if identifier(review.get(field))}]
     if isinstance(sol, dict) and identifier(sol.get('receipt')):
         evidence.append({sol['receipt'].casefold()})
     evidence.extend({receipt.casefold()} for receipt in hook_receipts)

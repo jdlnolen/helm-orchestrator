@@ -15,6 +15,10 @@ DIGEST = 'a' * 64
 TARGET = 'c' * 40
 SCOPE = 'whole-tree'
 REVISION = 'd' * 40
+ONE_REVIEW = 'exactly one Claude Security review required'
+WRONG_ROLE = 'Claude Security review role must be anthropic'
+RECONCILE = 'Sol reconciliation of the current Claude Security review required'
+DISTINCT = 'distinct run and receipt evidence required'
 
 
 def synthetic_review(role, service, digest):
@@ -31,16 +35,13 @@ def synthetic_review(role, service, digest):
 
 def synthetic_record(digest=DIGEST):
     return {
-        'schema': 2,
+        'schema': 3,
         'snapshot': digest,
-        'reviews': [
-            synthetic_review('openai', 'daybreak', digest),
-            synthetic_review('anthropic', 'claude-security-plugin', digest),
-        ],
+        'reviews': [synthetic_review('anthropic', 'claude-security-plugin', digest)],
         'sol': {
             'verified': True, 'approved': True, 'snapshot': digest,
             'model': 'gpt-6.1-sol', 'requested_model': 'gpt-6.1-sol', 'receipt': 'sol-receipt',
-            'reconciled_review_receipts': ['openai-receipt', 'anthropic-receipt'],
+            'reconciled_review_receipts': ['anthropic-receipt'],
         },
         'plugins': {
             'security_guidance': {
@@ -52,6 +53,14 @@ def synthetic_record(digest=DIGEST):
     }
 
 
+def two_provider_record(schema):
+    record = synthetic_record()
+    record['schema'] = schema
+    record['reviews'].insert(0, synthetic_review('openai', 'daybreak', DIGEST))
+    record['sol']['reconciled_review_receipts'] = ['openai-receipt', 'anthropic-receipt']
+    return record
+
+
 class SecuritySweepTest(unittest.TestCase):
     def setUp(self):
         self.record = synthetic_record()
@@ -59,9 +68,9 @@ class SecuritySweepTest(unittest.TestCase):
     def verify(self, record, digest=DIGEST, actions=None):
         return errors(record, digest, TARGET, SCOPE, actions or [])
 
-    def changed_review(self, index, **changes):
+    def changed_review(self, **changes):
         record = copy.deepcopy(self.record)
-        record['reviews'][index].update(changes)
+        record['reviews'][0].update(changes)
         return record
 
     def add_hooks(self, actions):
@@ -71,217 +80,106 @@ class SecuritySweepTest(unittest.TestCase):
                                       'revision': REVISION, 'covers_all_actions': True} for action in actions}
         return guidance
 
-    def test_accepts_either_anthropic_service(self):
+    def test_accepts_one_claude_security_review_from_either_service(self):
+        self.assertEqual(len(self.record['reviews']), 1)
         for service in ('claude-security-plugin', 'claude-security-repo-scanner'):
             with self.subTest(service=service):
-                self.assertEqual(self.verify(self.changed_review(1, service=service)), [])
+                self.assertEqual(self.verify(self.changed_review(service=service)), [])
 
     def test_accepts_truthful_model_metadata_and_limitations(self):
         for requested, served in (('unknown', 'unknown'), ('synthetic-model-a', 'synthetic-model-b')):
-            for index in (0, 1):
-                with self.subTest(requested=requested, index=index):
-                    record = self.changed_review(index, requested_model=requested, model=served,
-                                                 requested_effort='high', observed_effort='unknown')
-                    self.assertEqual(self.verify(record), [])
-        self.record['reviews'][1]['coverage']['limitations'] = ['Synthetic generated file was not applicable']
+            with self.subTest(requested=requested):
+                record = self.changed_review(requested_model=requested, model=served,
+                                             requested_effort='high', observed_effort='unknown')
+                self.assertEqual(self.verify(record), [])
+        self.record['reviews'][0]['coverage']['limitations'] = ['Synthetic generated file was not applicable']
         self.assertEqual(self.verify(self.record), [])
 
     def test_review_may_use_its_run_id_as_its_receipt(self):
-        self.assertEqual(self.verify(self.changed_review(0, run_id='openai-receipt')), [])
+        self.assertEqual(self.verify(self.changed_review(run_id='anthropic-receipt')), [])
 
-    def test_blocks_missing_or_same_provider(self):
-        for reviews in (self.record['reviews'][:1], self.record['reviews'][1:], []):
-            record = dict(self.record, reviews=reviews)
-            self.assertIn('two independent provider reviews required', self.verify(record))
-        same = self.changed_review(1, role='openai', provider='openai', service='daybreak')
-        self.assertIn('one OpenAI and one Anthropic review required', self.verify(same))
-        relabeled = self.changed_review(1, provider='openai')
-        self.assertIn('anthropic: provider mismatch', self.verify(relabeled))
+    def test_blocks_absent_duplicate_or_additional_reviews(self):
+        review = self.record['reviews'][0]
+        distinct = dict(review, run_id='second-run', receipt='second-receipt')
+        for reviews in ([], [review, review], [review, distinct]):
+            with self.subTest(count=len(reviews)):
+                self.assertEqual(self.verify(dict(self.record, reviews=reviews)), [ONE_REVIEW])
+        del self.record['reviews']
+        self.assertEqual(self.verify(self.record), [ONE_REVIEW])
+
+    def test_blocks_wrong_role_or_provider(self):
+        for role in ('openai', 'sol', 'security_guidance', 'Anthropic', [], None):
+            with self.subTest(role=role):
+                self.assertEqual(self.verify(self.changed_review(role=role)), [WRONG_ROLE])
+        other = dict(self.record, reviews=[synthetic_review('openai', 'daybreak', DIGEST)])
+        self.assertEqual(self.verify(other), [WRONG_ROLE])
+        for provider in ('openai', None):
+            with self.subTest(provider=provider):
+                self.assertIn('anthropic: provider mismatch', self.verify(self.changed_review(provider=provider)))
 
     def test_blocks_wrong_service(self):
-        for index, role, services in (
-            (0, 'openai', ('claude-security-plugin', 'native-model-chat', None)),
-            (1, 'anthropic', ('daybreak', 'security-guidance', 'security-guidance@claude-plugins-official',
-                              'native-model-chat', [], None)),
-        ):
-            for service in services:
-                with self.subTest(role=role, service=service):
-                    self.assertIn(role + ': unsupported security service',
-                                  self.verify(self.changed_review(index, service=service)))
+        for service in ('daybreak', 'security-guidance', 'security-guidance@claude-plugins-official',
+                        'gpt-6.1-sol', 'native-model-chat', [], None):
+            with self.subTest(service=service):
+                self.assertIn('anthropic: unsupported security service',
+                              self.verify(self.changed_review(service=service)))
 
     def test_blocks_duplicate_runs_and_receipts(self):
-        message = 'distinct run and receipt evidence required'
-        for field, value in (('run_id', 'openai-run'), ('run_id', 'OPENAI-RUN'), ('run_id', 'openai-receipt'),
-                             ('run_id', 'sol-receipt'), ('run_id', 'verified-preflight')):
-            with self.subTest(field=field, value=value):
-                self.assertIn(message, self.verify(self.changed_review(1, **{field: value})))
-        for value in ('openai-receipt', 'OpenAI-Receipt', 'openai-run', 'sol-receipt', 'verified-preflight'):
+        for value in ('sol-receipt', 'SOL-Receipt', 'verified-preflight', 'Verified-Preflight'):
+            with self.subTest(run_id=value):
+                self.assertIn(DISTINCT, self.verify(self.changed_review(run_id=value)))
             with self.subTest(receipt=value):
-                record = self.changed_review(1, receipt=value)
-                record['sol']['reconciled_review_receipts'] = ['openai-receipt', value]
-                self.assertIn(message, self.verify(record))
+                record = self.changed_review(receipt=value)
+                record['sol']['reconciled_review_receipts'] = [value]
+                self.assertEqual(self.verify(record), [DISTINCT])
+        for value in ('anthropic-run', 'ANTHROPIC-RECEIPT', 'Verified-Preflight'):
+            with self.subTest(sol_receipt=value):
+                record = copy.deepcopy(self.record)
+                record['sol']['receipt'] = value
+                self.assertEqual(self.verify(record), [DISTINCT])
 
     def test_blocks_wrong_snapshot_target_or_scope(self):
-        for index, role in enumerate(('openai', 'anthropic')):
-            with self.subTest(role=role):
-                self.assertIn(role + ': stale review', self.verify(self.changed_review(index, snapshot='b' * 64)))
-                for changes in ({'target': 'e' * 40}, {'scope': 'other-scope'}):
-                    self.assertIn(role + ': review of exact candidate and scope required',
-                                  self.verify(self.changed_review(index, **changes)))
+        self.assertIn('anthropic: stale review', self.verify(self.changed_review(snapshot='b' * 64)))
+        for changes in ({'target': 'e' * 40}, {'scope': 'other-scope'}):
+            with self.subTest(changes=changes):
+                self.assertIn('anthropic: review of exact candidate and scope required',
+                              self.verify(self.changed_review(**changes)))
         self.assertEqual(self.verify(self.record, 'b' * 64), ['stale snapshot digest'])
         for target, scope in (('main', SCOPE), (None, SCOPE), (TARGET, ''), (TARGET, ' whole-tree')):
             self.assertIn('independently pinned scan target and scope required',
                           errors(self.record, DIGEST, target, scope, []))
 
     def test_blocks_incomplete_review_or_coverage_without_findings(self):
-        for index, role in enumerate(('openai', 'anthropic')):
-            for changes in ({'status': 'running'}, {'status': 'partial'}, {'complete': False}, {'complete': 1}):
-                with self.subTest(role=role, changes=changes):
-                    self.assertIn(role + ': incomplete review', self.verify(self.changed_review(index, **changes)))
-            complete = {'complete': True, 'summary': 'Synthetic coverage', 'limitations': []}
-            for coverage in (None, [], {}, dict(complete, complete=False), dict(complete, summary=' '),
-                             dict(complete, limitations=None), dict(complete, limitations='none'),
-                             dict(complete, limitations=['']), dict(complete, limitations=[7])):
-                with self.subTest(role=role, coverage=coverage):
-                    self.assertIn(role + ': complete verified coverage required',
-                                  self.verify(self.changed_review(index, coverage=coverage)))
-
-    def test_blocks_legacy_schema(self):
-        for schema in (None, 1, 3, '2', 2.0, True):
-            with self.subTest(schema=schema):
-                self.assertEqual(self.verify(dict(self.record, schema=schema)), ['receipt schema 2 required'])
-        legacy = copy.deepcopy(self.record)
-        for review, role in zip(legacy['reviews'], ('astra', 'fable')):
-            review['role'] = role
-        self.assertIn('one OpenAI and one Anthropic review required', self.verify(legacy))
-        del legacy['schema']
-        self.assertEqual(self.verify(legacy), ['receipt schema 2 required'])
-        self.record['plugins']['daybreak'] = {}
-        self.assertIn('Security Guidance evidence required', self.verify(self.record))
-
-    def native_record(self, findings=(), **evidence):
-        """A Daybreak review with native completion evidence and no coverage claim."""
-        record = copy.deepcopy(self.record)
-        review = record['reviews'][0]
-        del review['coverage']
-        review['findings'] = list(findings)
-        review['completion_evidence'] = {
-            'kind': 'daybreak-native-completion', 'native_status': 'completed',
-            'finding_count': len(review['findings']), 'source_coverage': 'unknown',
-            'limitations': ['File-level source coverage is not established by native completion.'],
-        }
-        review['completion_evidence'].update(evidence)
-        return record
-
-    def test_accepts_daybreak_native_completion_without_findings(self):
-        self.assertEqual(self.verify(self.native_record()), [])
-
-    def test_native_completion_is_only_for_openai_daybreak(self):
-        message = ': native completion evidence is valid only for OpenAI Daybreak'
-        evidence = self.native_record()['reviews'][0]['completion_evidence']
-        for service in ('claude-security-plugin', 'claude-security-repo-scanner', 'daybreak'):
-            with self.subTest(service=service):
-                record = self.changed_review(1, service=service, completion_evidence=evidence)
-                del record['reviews'][1]['coverage']
-                self.assertIn('anthropic' + message, self.verify(record))
-        for changes in ({'service': 'native-model-chat'}, {'service': None}, {'provider': 'anthropic'}):
+        for changes in ({'status': 'running'}, {'status': 'partial'}, {'complete': False}, {'complete': 1}):
             with self.subTest(changes=changes):
-                record = self.native_record()
-                record['reviews'][0].update(changes)
-                self.assertIn('openai' + message, self.verify(record))
-
-    def test_native_completion_rejects_mixed_or_missing_evidence(self):
-        for coverage in (self.record['reviews'][0]['coverage'], None):
+                self.assertIn('anthropic: incomplete review', self.verify(self.changed_review(**changes)))
+        complete = {'complete': True, 'summary': 'Synthetic coverage', 'limitations': []}
+        for coverage in (None, [], {}, dict(complete, complete=False), dict(complete, complete=1),
+                         dict(complete, summary=' '), dict(complete, limitations=None),
+                         dict(complete, limitations='none'), dict(complete, limitations=['']),
+                         dict(complete, limitations=[7])):
             with self.subTest(coverage=coverage):
-                record = self.native_record()
-                record['reviews'][0]['coverage'] = coverage
-                self.assertIn('openai: use coverage or completion_evidence, not both', self.verify(record))
-        record = self.native_record()
-        del record['reviews'][0]['completion_evidence']
-        self.assertIn('openai: complete verified coverage required', self.verify(record))
-        record = self.native_record()
-        record['reviews'][1]['coverage']['complete'] = False
-        self.assertIn('anthropic: complete verified coverage required', self.verify(record))
+                self.assertIn('anthropic: complete verified coverage required',
+                              self.verify(self.changed_review(coverage=coverage)))
 
-    def test_native_completion_rejects_malformed_evidence(self):
-        message = 'openai: invalid native completion evidence'
-        for changes in ({'kind': 'other'}, {'native_status': 'queued'}, {'native_status': 'running'},
-                        {'native_status': 'partial'}, {'native_status': 'failed'}, {'source_coverage': 'complete'},
-                        {'limitations': []}, {'limitations': None}, {'limitations': 'none'}, {'limitations': [' ']},
-                        {'limitations': [7]}, {'report': 'extra'}):
-            with self.subTest(changes=changes):
-                self.assertIn(message, self.verify(self.native_record(**changes)))
-        for field in ('kind', 'native_status', 'finding_count', 'source_coverage', 'limitations'):
-            with self.subTest(missing=field):
-                record = self.native_record()
-                del record['reviews'][0]['completion_evidence'][field]
-                self.assertIn(message, self.verify(record))
-        for evidence in (None, [], 'completed'):
+    def test_completion_evidence_cannot_replace_or_accompany_coverage(self):
+        rejected = 'anthropic: completion_evidence is not accepted'
+        for evidence in ({'native_status': 'completed', 'finding_count': 0}, {}, None, 'completed'):
             with self.subTest(evidence=evidence):
-                record = self.native_record()
-                record['reviews'][0]['completion_evidence'] = evidence
-                self.assertIn(message, self.verify(record))
+                record = self.changed_review(completion_evidence=evidence)
+                self.assertEqual(self.verify(record), [rejected])
+                del record['reviews'][0]['coverage']
+                self.assertEqual(self.verify(record),
+                                 [rejected, 'anthropic: complete verified coverage required'])
 
-    def test_native_completion_count_must_match_findings(self):
-        message = 'openai: finding_count must equal the number of findings'
-        finding = {'severity': 'low', 'disposition': 'resolved', 'rationale': 'Synthetic correction',
-                   'detail_reference': 'synthetic-detail'}
-        for count in (False, 1, -1, 0.0, '0', None):
-            with self.subTest(count=count):
-                self.assertIn(message, self.verify(self.native_record(finding_count=count)))
-        for count in (True, 0, 2, 1.0):
-            with self.subTest(count=count, findings=1):
-                self.assertIn(message, self.verify(self.native_record([finding], finding_count=count)))
-        record = self.native_record()
-        record['reviews'][0]['findings'] = None
-        self.assertIn(message, self.verify(record))
-        self.assertIn('openai: missing findings', self.verify(record))
-
-    def test_native_findings_require_details_and_disposition(self):
-        finding = {'severity': 'medium', 'disposition': 'resolved', 'rationale': 'Synthetic correction',
-                   'detail_reference': 'synthetic-detail'}
-        self.assertEqual(self.verify(self.native_record([finding])), [])
-        for reference in (None, '', ' ', 7):
-            with self.subTest(reference=reference):
-                self.assertIn('openai: finding detail reference required',
-                              self.verify(self.native_record([dict(finding, detail_reference=reference)])))
-        for changes in ({'disposition': 'open'}, {'rationale': ''}):
-            with self.subTest(changes=changes):
-                self.assertIn('openai: unresolved medium finding',
-                              self.verify(self.native_record([dict(finding, **changes)])))
-        self.assertIn('openai: blocking high finding on current snapshot',
-                      self.verify(self.native_record([dict(finding, severity='high')])))
-
-    def test_native_completion_keeps_common_checks(self):
-        duplicate = 'distinct run and receipt evidence required'
-        for changes, message in (
-            ({'status': 'queued'}, 'openai: incomplete review'),
-            ({'status': 'running'}, 'openai: incomplete review'),
-            ({'status': 'partial'}, 'openai: incomplete review'),
-            ({'status': 'failed'}, 'openai: incomplete review'),
-            ({'complete': False}, 'openai: incomplete review'),
-            ({'complete': 1}, 'openai: incomplete review'),
-            ({'snapshot': 'b' * 64}, 'openai: stale review'),
-            ({'target': 'e' * 40}, 'openai: review of exact candidate and scope required'),
-            ({'scope': 'other-scope'}, 'openai: review of exact candidate and scope required'),
-            ({'version': ''}, 'openai: missing verified version'),
-            ({'run_id': None}, 'openai: missing verified run_id'),
-            ({'receipt': ' padded'}, 'openai: missing verified receipt'),
-            ({'run_id': 'ANTHROPIC-RUN'}, duplicate),
-            ({'run_id': 'Anthropic-Receipt'}, duplicate),
-        ):
-            with self.subTest(changes=changes):
-                record = self.native_record()
-                record['reviews'][0].update(changes)
-                problems = self.verify(record)
-                self.assertIn(message, problems)
-                self.assertNotIn('openai: complete verified coverage required', problems)
-        for field, message in (('sol', 'Sol verification required'),
-                               ('plugins', 'Security Guidance evidence required')):
-            with self.subTest(missing=field):
-                record = self.native_record()
-                del record[field]
-                self.assertEqual(self.verify(record), [message])
+    def test_blocks_other_schemas_and_two_provider_receipts(self):
+        for schema in (None, 1, 2, 4, '3', 3.0, True):
+            with self.subTest(schema=schema):
+                self.assertEqual(self.verify(dict(self.record, schema=schema)), ['receipt schema 3 required'])
+        self.assertEqual(self.verify(two_provider_record(2)), ['receipt schema 3 required'])
+        self.assertEqual(self.verify(two_provider_record(3)), [ONE_REVIEW])
+        del self.record['schema']
+        self.assertEqual(self.verify(self.record), ['receipt schema 3 required'])
 
     def test_requires_sol_verification_and_approval(self):
         for changes in ({'verified': False}, {'verified': 1}, {'snapshot': 'b' * 64}, {'model': 'unknown'},
@@ -297,49 +195,51 @@ class SecuritySweepTest(unittest.TestCase):
         del self.record['sol']
         self.assertIn('Sol verification required', self.verify(self.record))
 
-    def test_requires_sol_reconciliation_of_both_reviews(self):
-        for receipts in (None, [], ['openai-receipt'], ['openai-receipt', 'openai-receipt'],
-                         ['openai-receipt', 'sol-receipt'], ['openai-receipt', 7],
-                         ['openai-receipt', 'anthropic-receipt', 'extra-receipt']):
+    def test_requires_sol_reconciliation_of_the_current_review(self):
+        for receipts in (None, [], 'anthropic-receipt', ['other-receipt'], ['sol-receipt'], [7],
+                         ['anthropic-receipt', 'anthropic-receipt'], ['openai-receipt', 'anthropic-receipt']):
             with self.subTest(receipts=receipts):
                 record = copy.deepcopy(self.record)
                 record['sol']['reconciled_review_receipts'] = receipts
-                self.assertIn('Sol reconciliation of both current reviews required', self.verify(record))
-        self.record['sol']['reconciled_review_receipts'].reverse()
-        self.assertEqual(self.verify(self.record), [])
+                self.assertEqual(self.verify(record), [RECONCILE])
+        record = self.changed_review(receipt=None)
+        record['sol']['reconciled_review_receipts'] = [None]
+        self.assertIn(RECONCILE, self.verify(record))
 
     def test_blocks_high_and_critical_with_any_disposition(self):
         for severity in ('high', 'critical'):
             for disposition in ('open', 'accepted', 'resolved'):
-                finding = {'severity': severity, 'disposition': disposition, 'rationale': 'Synthetic rationale'}
-                for index, role in enumerate(('openai', 'anthropic')):
-                    self.assertIn(f'{role}: blocking {severity} finding on current snapshot',
-                                  self.verify(self.changed_review(index, findings=[finding])))
-                record = copy.deepcopy(self.record)
-                record['plugins']['security_guidance']['findings'] = [finding]
-                self.assertIn(f'security_guidance: blocking {severity} finding on current snapshot', self.verify(record))
+                with self.subTest(severity=severity, disposition=disposition):
+                    finding = {'severity': severity, 'disposition': disposition, 'rationale': 'Synthetic rationale'}
+                    self.assertIn(f'anthropic: blocking {severity} finding on current snapshot',
+                                  self.verify(self.changed_review(findings=[finding])))
+                    record = copy.deepcopy(self.record)
+                    record['plugins']['security_guidance']['findings'] = [finding]
+                    self.assertIn(f'security_guidance: blocking {severity} finding on current snapshot',
+                                  self.verify(record))
 
     def test_other_findings_require_reasoned_disposition(self):
         for finding in ({'severity': 'medium', 'disposition': 'open'}, {'severity': 'low', 'disposition': 'accepted'},
                         {'severity': 'unknown'}, None):
-            self.assertTrue(self.verify(self.changed_review(0, findings=[finding])), finding)
-        accepted = {'severity': 'medium', 'disposition': 'accepted', 'rationale': 'Synthetic accepted risk'}
-        self.assertEqual(self.verify(self.changed_review(0, findings=[accepted])), [])
+            self.assertTrue(self.verify(self.changed_review(findings=[finding])), finding)
+        for severity in ('medium', 'low'):
+            accepted = {'severity': severity, 'disposition': 'accepted', 'rationale': 'Synthetic accepted risk'}
+            self.assertEqual(self.verify(self.changed_review(findings=[accepted])), [])
 
     def test_blocks_malformed_records(self):
         for record in (None, [], {}, 'record'):
             self.assertTrue(self.verify(record))
-        for reviews in (None, {}, [None, None], self.record['reviews'] * 2):
-            self.assertIn('two independent provider reviews required', self.verify(dict(self.record, reviews=reviews)))
-        self.assertIn('one OpenAI and one Anthropic review required', self.verify(self.changed_review(1, role=[])))
+        for reviews in (None, {}, [None], ['review'], [None, None]):
+            self.assertEqual(self.verify(dict(self.record, reviews=reviews)), [ONE_REVIEW])
+        self.assertEqual(self.verify(dict(self.record, reviews=[{}])), [WRONG_ROLE])
         for field in ('version', 'run_id', 'receipt', 'requested_model', 'model', 'requested_effort', 'observed_effort'):
             for value in (None, '', ' ', 7, []):
                 with self.subTest(field=field, value=value):
-                    self.assertTrue(self.verify(self.changed_review(1, **{field: value})))
-        for field in ('run_id', 'receipt'):
+                    self.assertTrue(self.verify(self.changed_review(**{field: value})))
+        for field in ('version', 'run_id', 'receipt'):
             self.assertIn('anthropic: missing verified ' + field,
-                          self.verify(self.changed_review(1, **{field: ' padded'})))
-        self.assertIn('anthropic: missing findings', self.verify(self.changed_review(1, findings=None)))
+                          self.verify(self.changed_review(**{field: ' padded'})))
+        self.assertIn('anthropic: missing findings', self.verify(self.changed_review(findings=None)))
         with self.assertRaises(ValueError):
             unique_object([('approved', False), ('approved', True)])
 
@@ -350,7 +250,8 @@ class SecuritySweepTest(unittest.TestCase):
                 record = copy.deepcopy(self.record)
                 record['plugins']['security_guidance'][field] = value
                 self.assertTrue(any('security_guidance' in problem for problem in self.verify(record)))
-        for plugins in (None, {}):
+        extra = dict(self.record['plugins'], daybreak={})
+        for plugins in (None, {}, extra):
             self.assertIn('Security Guidance evidence required', self.verify(dict(self.record, plugins=plugins)))
 
     def test_claude_writes_require_completed_hooks(self):
@@ -363,18 +264,20 @@ class SecuritySweepTest(unittest.TestCase):
                 record = copy.deepcopy(self.record)
                 record['plugins']['security_guidance']['hooks']['edit'][field] = value
                 self.assertIn('security_guidance: incomplete hook report', self.verify(record, actions=actions))
-        guidance['hooks']['stop']['receipt'] = 'anthropic-receipt'
-        self.assertIn('distinct run and receipt evidence required', self.verify(self.record, actions=actions))
+        for value in ('anthropic-receipt', 'Anthropic-Run', 'SOL-RECEIPT', 'verified-preflight', 'Edit-Receipt'):
+            with self.subTest(hook_receipt=value):
+                guidance['hooks']['stop']['receipt'] = value
+                self.assertEqual(self.verify(self.record, actions=actions), [DISTINCT])
         del guidance['hooks']['stop']
         self.assertIn('security_guidance: missing applicable hook reports', self.verify(self.record, actions=actions))
 
-    def test_edit_requires_stop_and_hooks_do_not_replace_anthropic_review(self):
+    def test_edit_requires_stop_and_hooks_do_not_replace_claude_security(self):
         self.add_hooks(['edit'])
         self.assertIn('security_guidance: edited candidate requires completed Stop review',
                       self.verify(self.record, actions=['edit']))
         self.add_hooks(['edit', 'stop'])
         self.record['reviews'].pop()
-        self.assertIn('two independent provider reviews required', self.verify(self.record, actions=['edit', 'stop']))
+        self.assertEqual(self.verify(self.record, actions=['edit', 'stop']), [ONE_REVIEW])
 
     def test_cli_requires_isolation_current_packet_and_unique_keys(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -393,9 +296,21 @@ class SecuritySweepTest(unittest.TestCase):
 
             passed = run(valid)
             self.assertEqual(passed.returncode, 0, passed.stdout + passed.stderr)
-            self.assertNotEqual(run(valid, flags=('-B',)).returncode, 0)
-            self.assertIn('packet digest mismatch', run(valid, snapshot='b' * 64).stdout)
-            duplicate = run(valid.replace('{', '{"schema": 2, ', 1))
+            self.assertEqual(json.loads(passed.stdout), {'consistent': True, 'errors': [],
+                                                         'authentication': 'host verification required'})
+            nonisolated = run(valid, flags=('-B',))
+            self.assertNotEqual(nonisolated.returncode, 0)
+            self.assertIn('python3 -I -B', nonisolated.stderr)
+            mismatch = run(valid, snapshot='b' * 64)
+            self.assertEqual(mismatch.returncode, 1)
+            self.assertIn('packet digest mismatch', mismatch.stdout)
+            stale = run(json.dumps(synthetic_record('b' * 64)))
+            self.assertEqual(stale.returncode, 1)
+            self.assertIn('stale snapshot digest', stale.stdout)
+            legacy = run(json.dumps(dict(synthetic_record(digest), schema=2)))
+            self.assertEqual(legacy.returncode, 1)
+            self.assertIn('receipt schema 3 required', legacy.stdout)
+            duplicate = run(valid.replace('{', '{"schema": 3, ', 1))
             self.assertEqual(duplicate.returncode, 1)
             self.assertIn('unreadable receipt', duplicate.stdout)
 
