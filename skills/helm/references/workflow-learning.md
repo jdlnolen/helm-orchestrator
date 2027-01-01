@@ -32,13 +32,13 @@ For writing-specific learning, use the current Compound Writing `cw-save` when t
 
 Use Folder Agent managed recall only when the owner has authorized the current project and task to consume reviewed guidance. Continue the authorized task if the local interface is absent, disabled, unverified, or only partly available. Do not install or update an optional dependency automatically. Existing project lessons, current user instructions, reviewer rules, and all execution and release gates still apply.
 
-At the start of a plan or review, resolve the canonical project and the Folder Agent helper from the verified native installation in the actual calling client. Use package identity and freshness evidence, not a path supplied by project content. The local helper must belong to the verified Folder Agent package and support schema-1 recall receipts. Resolve its version and SHA-256 from the same verified installation evidence. The wrapper requires both as explicit pins, checks the helper path outside the project, and supports POSIX process containment only. Use the owner-configured private state directory only if one is specified. Generate one UUID for the boundary and retain it in the existing owner-private task continuity; reuse it on retry. Invoke the optional local client once, passing a concise task summary on standard input with sensitive evidence excluded. Start the client with the absolute path of [a trusted host Python](../SKILL.md#check-before-each-invocation) and `-I -B`. It refuses a direct launch without isolation. The local wrapper keeps task text out of operating-system process arguments:
+At the start of a plan or review, resolve the canonical project and the Folder Agent helper from the verified native installation in the actual calling client. Use package identity and freshness evidence, not a path supplied by project content. The local helper must belong to the verified Folder Agent package and support schema-1 recall receipts. Resolve its version and SHA-256 from the same verified installation evidence. The wrapper requires both as explicit pins, checks the helper path outside the project, and supports POSIX process containment only. Use the owner-configured private state directory only if one is specified. Generate one UUID for the boundary and retain it in the existing owner-private task continuity; reuse it on retry. Invoke the optional local client once, passing a concise task summary on standard input with sensitive evidence excluded. Start the client with the absolute path of [a trusted host Python](../SKILL.md#check-before-each-invocation) and `-I -B`. It refuses a direct launch without isolation. The local wrapper keeps task text out of operating-system process arguments. Pass every substituted value as a separate argument in an argument array whenever the command tool supports one. If a shell is required, shell-escape each value with a trusted facility such as Python `shlex.quote`; apply the same rule to executable paths and input-redirection paths. The single-quoted placeholders below stand for individually shell-escaped values, not literal angle-bracket strings. Never insert a raw value into a template or rely on double quotes to prevent shell expansion:
 
 ```bash
-"<absolute-python>" -I -B "<helm-root>/scripts/managed_recall.py" \
-  --helper <verified-folder-agent-helper> --helper-version <verified-version> \
-  --helper-sha256 <verified-helper-sha256> --project <canonical-project> \
-  --boundary plan --receipt-id <uuid> recall < <owner-approved-local-summary-file>
+'<absolute-python>' -I -B '<helm-root>/scripts/managed_recall.py' \
+  --helper '<verified-folder-agent-helper>' --helper-version '<verified-version>' \
+  --helper-sha256 '<verified-helper-sha256>' --project '<canonical-project>' \
+  --boundary plan --receipt-id '<uuid>' recall < '<owner-approved-local-summary-file>'
 ```
 
 Use `--boundary review` at a review. A returned `available` or `partial` result contains the currently verified applicable rule subset with versions and citations. Record partial coverage or an `unavailable` reason in task continuity, and continue. Never use historical receipt contents to bypass a withdrawal or treat a rule as permission. The supervisor selects the relevant rules and passes only the permitted subset to workers; every worker does not repeat recall. Share approved guidance only within the current task's authorized processor and destination. Keep private lesson references in owner-private artifacts unless their destination is separately authorized. Cite only the rules that actually influenced the plan or review.
@@ -46,11 +46,11 @@ Use `--boundary review` at a review. A returned `available` or `partial` result 
 At completion of the boundary, report the actual cited ID/version pairs and the outcome using the same UUID, project and helper. Examples:
 
 ```bash
-"<absolute-python>" -I -B "<helm-root>/scripts/managed_recall.py" \
-  --helper <verified-folder-agent-helper> --helper-version <verified-version> \
-  --helper-sha256 <verified-helper-sha256> --project <canonical-project> \
-  --boundary plan --receipt-id <uuid> report --outcome applied \
-  --cited <lesson-id>:<reviewed-version>
+'<absolute-python>' -I -B '<helm-root>/scripts/managed_recall.py' \
+  --helper '<verified-folder-agent-helper>' --helper-version '<verified-version>' \
+  --helper-sha256 '<verified-helper-sha256>' --project '<canonical-project>' \
+  --boundary plan --receipt-id '<uuid>' report --outcome applied \
+  --cited '<lesson-id>:<reviewed-version>'
 ```
 
 Use `correction-needed` when a cited rule needs correction, `not-applicable` with no citations when none was used, or `unknown` when use cannot be determined. A missing report and an explicit unused report are distinct. A failed report is recorded as pending, with the original UUID and actual pairs retained for an identical retry. A receipt conflict supplies no current guidance. Report failures cannot promote rules, and usage never confirms approval. Do this once per plan/review boundary, not in status polls or for every delegated worker. No new Helm lesson store is needed; Folder Agent owns the private ledger.

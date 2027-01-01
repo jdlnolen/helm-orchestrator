@@ -8,7 +8,7 @@
     },
     {
       "path": ".codex-plugin/plugin.json",
-      "sha256": "49a94a4ff54eeb93ea3f41f20b6b3be7555fec5b14ab12a5acd7824467714b29",
+      "sha256": "ba0abd24141a95e6e920d151e5b97b84f49096ac5348895c1399c93939b34642",
       "size": 227
     },
     {
@@ -33,13 +33,13 @@
     },
     {
       "path": "PLUGIN.md",
-      "sha256": "3e6835351420fdf2a345455a7908a0cbbd9b9074fcfa15e510536dd40fc641ee",
+      "sha256": "e4e659e3ece8d2dd894ea8400f647335afd85140d7a32c331e309b7d66e407c0",
       "size": 4169
     },
     {
       "path": "README.md",
-      "sha256": "c47f5649eab7ef3e77cc2e9957feab51483e31cd935353719ab0a43b56e5703f",
-      "size": 46788
+      "sha256": "b1723897613ec3a5a1a2a7d258ecfb3e83233c02c58b83ef204c561b5d88c274",
+      "size": 46464
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -63,7 +63,7 @@
     },
     {
       "path": "plugin.json",
-      "sha256": "0a3dad95042b7929c505c129e3ffbef861a089bf3e8d3b06cf78ccbe65508c0e",
+      "sha256": "d93e40a2f3cd54bb19d59b45d856a9c051eb7768ef3f76b1f12a0e05dae760c6",
       "size": 277
     },
     {
@@ -243,8 +243,8 @@
     },
     {
       "path": "skills/helm/references/workflow-learning.md",
-      "sha256": "a57967088d61a8a70a25eec1006da178b30becf547f1829dabea66c37f801847",
-      "size": 13611
+      "sha256": "165bd7af6e036dff2b7f151776fa64d54d59bdf274fb7725749eaa1d04d37e38",
+      "size": 14130
     },
     {
       "path": "skills/helm/references/writing-standard.md",
@@ -258,8 +258,8 @@
     },
     {
       "path": "skills/model-handoff/SKILL.md",
-      "sha256": "aa13649bd313f60eb4a31d3376fea434106c11296cd2f1704471e78d59eb9103",
-      "size": 41050
+      "sha256": "4a53789e7f8a5e288e9233a1c61aef0392b323307ee7745ebcb3e2e609ac1953",
+      "size": 42001
     },
     {
       "path": "skills/model-handoff/agents/openai.yaml",
@@ -351,5 +351,5 @@
   "name": "helm",
   "repository": "jdlnolen/helm-orchestrator",
   "schema": 1,
-  "version": "0.2.7"
+  "version": "0.2.8"
 }

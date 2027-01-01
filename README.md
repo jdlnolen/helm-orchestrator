@@ -2,7 +2,7 @@
 
 Helm helps you start or resume a project in Codex. Give it a goal or a task. It helps you choose a workflow, supervise the work, and record the result and next step on the project dashboard.
 
-> **New in 0.2.7**. Helm carries authorized work forward, reuses matching task checks, and completes the release scan without a manual second-provider handoff. Native permission, trust, and cost gates still apply. Claude Security is the sole required release scanner; applicable hooks and final Sol approval remain required. Managed recall now requires an isolated Python launch. Helm also checks for embedded bare repositories, the effective Git worktree, and the X-ray map destination before it uses them. Git-read side effects and project-record write destinations now have explicit checks. Routine archives exclude active control locations. Update the plugin to use these rules.
+> **New in 0.2.8**. Claude Security remains the sole required security scanner. Command guidance now requires safe handling of substituted arguments, including managed-recall project paths and Git remote names. Exact-candidate review, safety hooks, high/critical blockers and final Sol approval remain required. Update the plugin to receive the guidance fix.
 
 [Get started](#get-started) · [Choose a command](#choose-a-command) · [Sample dashboard](#sample-dashboard) · [How Helm works](#how-helm-works) · [Skills and plugins](#skills-and-plugins) · [Troubleshooting](#troubleshooting) · [Workflow reference](#workflow-reference) · [Model assignments](#model-assignments)
 
