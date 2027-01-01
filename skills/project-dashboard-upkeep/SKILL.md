@@ -7,13 +7,13 @@ description: Ensure a project has a published Sites dashboard, then maintain its
 
 Honor explicit no-network or local-only limits that exclude network access before any live freshness or dependency check. Use local evidence and retain externally unverified dependent gates.
 
-Before dependent work, complete [the launch dependency check](../helm/references/dependency-preflight.md) after Helm's own freshness check. Cover every used plugin and the actual worker client. Reuse only this invocation's matching receipt.
+Before dependent work, complete [the launch dependency check](../helm/references/dependency-preflight.md) after Helm's own freshness check. Cover every used plugin and the actual worker client. Reuse matching task evidence under [the receipt rules](../helm/references/dependency-preflight.md#reuse-matching-task-evidence).
 
 Apply [Helm's writing rule](../helm/references/writing-standard.md) to status text, task instructions, progress records, and chat messages. Preserve the style of linked creative and academic content. Send a question about unclear choices before you write the text.
 
 ## Helm freshness before work
 
-Before substantive work on every new invocation, run `"<absolute-python>" -I -B "<this-skill-directory>/../../scripts/helm_check.py" status --json` using the actual installed skill path and [a trusted host Python](../helm/SKILL.md#check-before-each-invocation). Require a successful current/enabled Helm result. Reuse a receipt only when Helm has just delegated within this same invocation. On a stale or modified package, preserve the task and direct the user to `$helm update`; on an unavailable check, report unknown and do not claim current or evade the restriction. Read [Helm](../helm/SKILL.md) for status/update behavior.
+At the first substantive task entry, obtain a live receipt by running `"<absolute-python>" -I -B "<this-skill-directory>/../../scripts/helm_check.py" status --json` using the actual installed skill path and [a trusted host Python](../helm/SKILL.md#check-before-each-invocation). Require a successful current/enabled Helm result. Reuse matching evidence through routine follow-ups and nested routes under [the receipt rules](../helm/references/dependency-preflight.md#reuse-matching-task-evidence). On a stale or modified package, preserve the task and direct the user to `$helm update`; on an unavailable check, report unknown and do not claim current or evade the restriction. Read [Helm](../helm/SKILL.md) for status/update behavior.
 
 Keep the dashboard a truthful, usable view of the project. Done means its registry, displayed status, copied instruction, proof and document references agree; required checks and publication have receipts, and verification limits are explicit.
 

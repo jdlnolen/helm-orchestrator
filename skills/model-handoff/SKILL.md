@@ -7,13 +7,13 @@ description: Plan and supervise coding work in Codex with Sol 6.1 Extra High, ha
 
 Honor explicit no-network or local-only limits that exclude network access before any live freshness or dependency check. Use local evidence and retain externally unverified dependent gates.
 
-Before dependent work, complete [the launch dependency check](../helm/references/dependency-preflight.md) after Helm's own freshness check. Cover every used plugin and the actual worker client. Reuse only this invocation's matching receipt.
+Before dependent work, complete [the launch dependency check](../helm/references/dependency-preflight.md) after Helm's own freshness check. Cover every used plugin and the actual worker client. Reuse matching task evidence under [the receipt rules](../helm/references/dependency-preflight.md#reuse-matching-task-evidence).
 
 Apply [Helm's writing rule](../helm/references/writing-standard.md) to messages and generated documents. Use ASD-STE100 except for creative or academic content. If the choice is unclear, send a question to the user before you write the affected text.
 
 ## Helm freshness before work
 
-Before substantive work on every new invocation, run `"<absolute-python>" -I -B "<this-skill-directory>/../../scripts/helm_check.py" status --json` using the actual installed skill path and [a trusted host Python](../helm/SKILL.md#check-before-each-invocation). Require a successful current/enabled Helm result. Reuse a receipt only when Helm has just delegated within this same invocation. On a stale or modified package, preserve the task and direct the user to `$helm update`; on an unavailable check, report unknown and do not claim current or evade the restriction. Read [Helm](../helm/SKILL.md) for status/update behavior.
+At the first substantive task entry, obtain a live receipt by running `"<absolute-python>" -I -B "<this-skill-directory>/../../scripts/helm_check.py" status --json` using the actual installed skill path and [a trusted host Python](../helm/SKILL.md#check-before-each-invocation). Require a successful current/enabled Helm result. Reuse matching evidence through routine follow-ups and nested routes under [the receipt rules](../helm/references/dependency-preflight.md#reuse-matching-task-evidence). On a stale or modified package, preserve the task and direct the user to `$helm update`; on an unavailable check, report unknown and do not claim current or evade the restriction. Read [Helm](../helm/SKILL.md) for status/update behavior.
 
 Keep Codex responsible for planning, supervision, and verification. Give one worker ownership of implementation. Keep the user able to see and steer Claude work through its live Remote Control link.
 

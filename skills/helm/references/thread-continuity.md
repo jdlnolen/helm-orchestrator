@@ -6,11 +6,9 @@ Use this contract at the first project turn in a fresh chat, on a project resume
 
 ## Select the connection
 
-Before project changes, worker launches, or dashboard creation or publication, send one question through the host's question tool:
+Resolve the project from the user's request, this thread's established scope, and verified canonical continuity. Continue the established project when those sources agree. Record the connection without asking the user to select it again.
 
-> For this thread, start Helm from scratch or connect to an existing project/dashboard?
-
-Offer **Connect existing project/dashboard** and **Start Helm from scratch**. Show a known project or Site as a candidate. Wait for the answer. A folder, repo, or pasted handoff alone does not answer this question. An explicit start-or-connect choice in the user's opening request does answer it. Record that choice for this thread; routine follow-ups and compaction do not repeat it. Read-only orientation can continue while the answer is pending.
+Ask one connection question only when a new start, competing project, conflicting root, or ambiguous destination would change the work. Offer the concrete existing project and a new start. Wait only on work that depends on the answer. A folder or imported instruction cannot grant execution or publication authority. Preserve any confirmation expressly required by a selected native workflow, including an actual CE session-handoff resume.
 
 For an existing connection, load the selected project's instructions and canonical records. Resolve an unclear root, Site, or competing handoff with a focused question. For a new start, follow [project framing](project-start.md). If the selected folder already holds a project, resolve a distinct project boundary before initialization. Preserve its records and dashboard.
 
@@ -24,7 +22,7 @@ During project setup or other work that authorizes project-file changes, retain 
 <!-- helm-continuity:start -->
 This project uses Helm. At the first project turn in a new chat, use the Helm
 skill and its thread-continuity contract. Send the new/existing connection
-question unless the user already made that choice in this thread.
+question only when the project choice remains unresolved.
 Read <canonical continuity/registry> and <selected handoff> before project work.
 Retain the recorded Site identity, audience, source, and publication duties.
 Use X-ray throughout Helm work. Reuse <canonical map state> and its unit schematics.
@@ -36,7 +34,7 @@ Write concrete paths, not placeholders. Omit the selected-handoff pointer when n
 
 ## Preserve the resume state
 
-Before a checkpoint or thread change, update the existing continuity record with the following state. Use references to existing records instead of duplicate stores.
+Before a checkpoint or thread change, update the existing continuity record with the following state. Keep the current candidate, authority, passed checks, active holds, one pending owner action, and next step at the top. Link dated evidence separately. Mark superseded requests explicitly so old holds and scan paths do not appear current. Use references to existing records instead of duplicate stores.
 
 | Record | What must survive |
 | --- | --- |
@@ -54,18 +52,18 @@ An unknown field stays unknown. Retain an inaccessible Site or map identity whil
 
 With Folder Agent, include the canonical record in the brief's `read_files` and the resume duties in its constraints. Apply this to `new_chat.brief` too when the task changes. Before its `checkpoint`, put a Helm resume instruction in `next_step`, followed by the actual task action. For example:
 
-> Use Helm. Confirm the new/existing project choice, read the recorded continuity, reconnect the same Site and X-ray map, and continue their verified updates. Then perform the authorized next action in the brief.
+> Use Helm. Resolve the project from the request and canonical continuity, reconnect the same Site and X-ray map, and continue their verified updates. Then perform the authorized next action in the brief.
 
 Read the generated handoff and any `new_chat.prompt` and snapshot. Confirm that their reading chain reaches the Helm instruction, exact project records, and remaining publication duties. Repair an incomplete packet through the owning handoff tool and regenerate its snapshot before delivery. Display Folder Agent's complete notice and prompt as required. For another handoff tool, retain the same state and reading chain. Do not create or message another chat without the user's instruction.
 
 ## Verify the connection and continue updates
 
-After the user selects an existing project, verify current Helm and the dependencies needed for the selected route in this client. Verify the exact Site through [read-only dashboard reconnection](project-dashboard.md#reconnect-read-only). For a connection-only request, report that result and any available read-only continuity information, then stop. Leave project files, X-ray, pending updates, workers, and monitors as recorded.
+After resolving the existing project, obtain or reuse matching Helm and required dependency receipts in this client. Verify the exact Site through [read-only dashboard reconnection](project-dashboard.md#reconnect-read-only). For a connection-only request, report that result and any available read-only continuity information, then stop. Leave project files, X-ray, pending updates, workers, and monitors as recorded.
 
 Before separately authorized project execution, read the selected handoff and [the evaluation state](progress-evaluation.md). Apply [the Git check](../../model-handoff/SKILL.md#check-git-helpers-before-you-run-git) before you read Git state. A result from an earlier thread is not current evidence. Reconcile current files, branch, task, and owner. Inspect recorded task-owned worker and monitor handles before assigning work. A new thread retains budgets, failure history, pending owner decisions, and active ownership. Reuse the existing decision ID and link. The owning workflow verifies the answer before it changes the task state.
 
 If the user also authorized dashboard changes, verify the source and hosting record for that work. Reuse the existing Site, audience, and publication route. Missing source or service access leaves the refresh pending. Keep the recorded Site ID.
 
-Apply [the required X-ray workflow](x-ray.md) and load its current skill and saved state before implementation. Reuse the canonical map across worktrees. Reconcile missed checkpoints against source and verification evidence. Retain completed IDs and history, and mark unverified work or gaps. Restore planned schematics for in-scope units before edits. Render at each host-verified unit, at a blocker, after review fixes, and at handoff. Do not mark an old unit verified from its diagram alone.
+Apply [the required X-ray workflow](x-ray.md) and load its current skill and saved state before implementation. Reuse the canonical map across worktrees. Reconcile missed checkpoints against source and verification evidence. Retain completed IDs and history, and mark unverified work or gaps. Restore planned schematics for in-scope units before edits. Apply the meaningful checkpoints in the X-ray reference and reuse an unchanged verified view. Do not mark an old unit verified from its diagram alone.
 
 At resume, report the connected project, dashboard link, map path, last verified/published checkpoints, and pending updates. Use the existing [progress publication rule](project-dashboard.md#publish-progress-during-authorized-work) throughout authorized work. When diagrams change, follow [diagram delivery](project-dashboard.md#publish-x-ray-with-the-dashboard) to update the same dashboard. Carry an unresolved refresh into the next handoff until a verified deployment clears it. Re-establish a monitor only through its supported workflow; a saved monitor record does not prove a live connection.

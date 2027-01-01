@@ -17,9 +17,9 @@ Pure plugin help, installation checks, and install-only updates need no project 
 
 The host owns map changes. Include the canonical map path and checkpoint duties in each worker packet. Workers report unit evidence and candidate diagram changes; the host reconciles them after independent verification and canonical integration or cleanup. Keep one writer for each source.
 
-For each host-verified unit, update its schematic, status, source and verification evidence, then render before processing the next completed unit. Apply the same duty to verified units recovered during resume. Update the affected schematic at a blocker, after a verified review fix, when the plan changes, and at completion or handoff. Preserve completed history and mark superseded units. Do not infer verification from a worker report or diagram alone.
+Define units by meaningful deliverables, not commands, test assertions, review lenses, or status polls. For each changed host-verified unit, update its schematic, status, source and verification evidence, then render before processing the next completed unit. Combine related instruction edits into one coherent unit when they share one acceptance check. Apply the same duty to recovered units, plan changes, and verified review fixes.
 
-Reuse an unchanged verified view when the current evidence still applies. After a render failure, preserve the last rendered map, record the affected checkpoint and blocker, and retry after repair. Keep the diagram duty incomplete until the render succeeds.
+At a blocker or handoff, render only when the map's content or status changed. A repeated unchanged blocker needs no new render. Preserve completed history and mark superseded units. Do not infer verification from a worker report or diagram alone. Reuse an unchanged verified view when its evidence and rendered-state identity still match. Honor any stricter native skill or installer checkpoint requirement. After a render failure, preserve the last rendered map, record the affected checkpoint and blocker, and retry after repair. Keep the diagram duty incomplete until the render succeeds.
 
 ## Deliver and retain the same map
 

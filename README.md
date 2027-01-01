@@ -2,7 +2,7 @@
 
 Helm helps you start or resume a project in Codex. Give it a goal or a task. It helps you choose a workflow, supervise the work, and record the result and next step on the project dashboard.
 
-> **New in 0.2.6**. Optional Folder Agent managed lesson recall at planning and review checkpoints, with versioned use receipts and bounded local input. The final security gate now requires independent OpenAI Daybreak and Anthropic Claude Security reviews, without fixed reviewer models. These scans run only after development is complete, immediately before production delivery or publication to a public repository. A completed Daybreak scan with no findings needs no pasted report. Helm now checks source trust before project execution, keeps check-only health static, verifies review startup sources, and requires a bounded assignment for repair tickets. Repair assignments apply to the exact ticket content that was approved. Helm checks Git helpers before it uses Git in an imported repository, and it keeps task packets out of command arguments. Its helpers run tools only from supported host installations, give those tools a verified search path, and report incomplete package inspection. Before a push, Helm checks Git network settings and every push destination. Before it publishes imported dashboard source, Helm checks the active content. If a tool is reported as unsupported, see [Troubleshooting](#troubleshooting). Existing authorization, workflow, and other release gates still apply.
+> **New in 0.2.7**. Helm carries authorized work forward, reuses matching task checks, and keeps one stable scan request. Native permission, trust, cost, and two-provider release gates still apply. Update the plugin to use these rules.
 
 [Get started](#get-started) · [Choose a command](#choose-a-command) · [Sample dashboard](#sample-dashboard) · [How Helm works](#how-helm-works) · [Skills and plugins](#skills-and-plugins) · [Troubleshooting](#troubleshooting) · [Workflow reference](#workflow-reference) · [Model assignments](#model-assignments)
 
@@ -113,13 +113,13 @@ For an identified project, Helm checks for a published **ChatGPT Sites** dashboa
 
 Choose Overview, Project brief, Decision focus, Evidence desk, or Checkpoint review. The layout applies within the same Site and uses the project's existing goal, actions and evidence. [Dashboard layouts](skills/helm/references/dashboard-layouts.md) place the project schematic below the goal and current state.
 
-On each project run, Helm checks the deployed dashboard UI against the chosen layout and current Helm styles where applicable. It reports a refresh when it finds a mismatch. Read-only runs retain their existing limits. [UI freshness check](skills/helm/references/project-dashboard.md#check-dashboard-ui-freshness-on-every-project-invocation)
+At project task entry, Helm checks the deployed dashboard UI against the chosen layout and current Helm styles where applicable. It reuses matching deployed-version evidence through routine follow-ups and checks changed deployments or reported problems again. It reports a refresh when it finds a mismatch. Read-only runs retain their existing limits. [UI freshness check](skills/helm/references/project-dashboard.md#check-dashboard-ui-freshness-on-every-project-invocation)
 
 At meaningful checkpoints, Helm compares the live dashboard's goal, state, holds and next action with the project record. It records mismatches and lag when the timestamps are comparable. A desktop or mobile viewport check is not proof of access from another device. Unknown or blocked checks stay labeled. [Oversight spot-check](skills/helm/references/project-dashboard.md#spot-check-dashboard-oversight-at-checkpoints)
 
 ### Continue in a new thread
 
-At the first project turn, Helm presents a choice to start from scratch or connect to an existing project/dashboard. An explicit choice in your opening request answers that question. A pasted handoff alone still requires the choice. Routine follow-ups keep the established connection.
+At the first project turn, Helm resolves the project from your request and verified canonical records. It asks one connection question only when the project choice is unresolved. Routine follow-ups keep the established connection. A selected native handoff workflow retains any confirmation it explicitly requires.
 
 For an existing connection, Helm loads the saved project records. A connection-only request looks up the recorded Site ID through Sites. Helm keeps that ID if access fails. For authorized work after reconnecting, Helm verifies the required source, X-ray map, and work owner. It retains the task and unit IDs and carries any blocked refresh to the next checkpoint.
 
@@ -292,7 +292,7 @@ When Helm gives you a **Claude Remote Control** link, use it to see the worker's
 
 Helm always uses [X-ray](skills/helm/references/x-ray.md) for substantive project work and plugin maintenance. It includes planning, coding, research, writing, dashboard upkeep, and resumed work. No separate opt-in is needed.
 
-Helm loads the X-ray skill from the verified client installation and reuses the project's canonical map. A project copy of the skill needs explicit authority for its exact, verified source. Helm checks saved render commands again before use. When a map is missing, Helm establishes it. Before edits, it renders the map and planned schematics for the scoped units. Codex updates each unit after verification, then renders before the next completed unit. Blockers, review fixes, completion, and handoffs also retain diagram checkpoints.
+Helm loads the X-ray skill from the verified client installation and reuses the project's canonical map. A project copy of the skill needs explicit authority for its exact, verified source. Helm checks saved render commands again before use. When a map is missing, Helm establishes it. Before edits, it renders the map and planned schematics for the scoped units. Codex updates each unit after verification, then renders before the next completed unit. Changed blockers and verified review fixes retain diagram checkpoints. An unchanged verified view is reused at status polls and handoff. Related instruction changes can form one meaningful unit.
 
 Changed project diagrams are published with the existing dashboard. New threads keep the same map and pending updates. Read-only checks inspect the map and report gaps without writing or publishing. A missing skill or renderer leaves the required setup pending before implementation.
 
@@ -364,7 +364,7 @@ Helm requires [data visuals](skills/helm/references/data-visuals.md) whenever a 
 
 ### Keep Helm current
 
-Every Helm invocation checks the enabled installation against the files listed for the latest published revision. Use `$helm update` to install that release. During substantive workflow selection, Helm uses the current CE or Writing catalog. When the verified revision changes, it reviews the relevant new and changed skills and integrates applicable routing changes at a safe checkpoint. [Upstream workflow review](skills/helm/references/upstream-workflows.md)
+At task entry, Helm checks the enabled installation against the files listed for the latest published revision. It reuses matching checks for up to eight hours in the same task and session. Changed packages, clients, scope or authority, expired evidence, and explicit live checks trigger a recheck. Stricter installer and native rules still apply. Use `$helm update` to install that release. During substantive workflow selection, Helm uses the current CE or Writing catalog. When the verified revision changes, it reviews the relevant new and changed skills and integrates applicable routing changes at a safe checkpoint. [Upstream workflow review](skills/helm/references/upstream-workflows.md)
 
 Helm reads relevant project lessons before work and evaluates new lessons after verified fixes, review corrections, and completed units, including checkpoints within a long task. It invokes the current `ce-compound` when the evidence qualifies, records the result, and applies it to the next phase. Confirmed writing preferences follow `cw-save` and its rules. [Learning checkpoints](skills/helm/references/workflow-learning.md#compound-project-lessons-throughout-work)
 

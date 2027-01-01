@@ -7,7 +7,7 @@ description: Apply evidence-backed lessons to the Helm plugin at checkpoints in 
 
 Honor explicit no-network or local-only limits that exclude network access before any live freshness or dependency check. Use local evidence and retain externally unverified dependent gates.
 
-Before dependent work, complete [the launch dependency check](../helm/references/dependency-preflight.md) after Helm's own freshness check. Cover every used plugin and the actual worker client. Reuse only this invocation's matching receipt.
+Before dependent work, complete [the launch dependency check](../helm/references/dependency-preflight.md) after Helm's own freshness check. Cover every used plugin and the actual worker client. Reuse matching task evidence under [the receipt rules](../helm/references/dependency-preflight.md#reuse-matching-task-evidence).
 
 Use [Helm's writing rule](../helm/references/writing-standard.md) for messages, workflow text, and release notes. Send a question about unclear creative or academic exceptions before you write the text.
 
@@ -15,9 +15,9 @@ Use this skill to turn a reusable lesson from actual work into a checked Helm re
 
 ## Verify the starting point
 
-For a new invocation, resolve the actual installed skill directory and run `"<absolute-python>" -I -B "<this-skill-directory>/../../scripts/helm_check.py" status --json` with [a trusted host Python](../helm/SKILL.md#check-before-each-invocation). Reuse a current receipt only if Helm delegated within this invocation and no update changed the active installation. Report the enabled state, local and upstream versions, upstream revision and result. If freshness is unknown, preserve the lesson and report the blocker. A new source change requires verified current and enabled Helm. If Helm is stale or modified, use the install-only resume path below when applicable. Otherwise direct the user to `$helm update` before changing source. Respect an explicitly disabled installation.
+At the first substantive task entry, resolve the actual installed skill directory and run `"<absolute-python>" -I -B "<this-skill-directory>/../../scripts/helm_check.py" status --json` with [a trusted host Python](../helm/SKILL.md#check-before-each-invocation). Reuse matching task evidence under the dependency receipt rules. A routine follow-up does not start another full preflight. Report the enabled state, local and upstream versions, upstream revision and result. If freshness is unknown, preserve the lesson and report the blocker. A new source change requires verified current and enabled Helm. If Helm is stale or modified, use the install-only resume path below when applicable. Otherwise direct the user to `$helm update` before changing source. Respect an explicitly disabled installation.
 
-Read [workflow learning](../helm/references/workflow-learning.md) for installer-supplied maintenance authority, evidence criteria and checkpoint rules. An assessment-only request ends with a read-only finding or proposed rule.
+Read [workflow learning](../helm/references/workflow-learning.md) for installer-supplied maintenance authority, evidence criteria and checkpoint rules. An assessment-only request ends with a read-only finding or proposed rule. An explicit request to apply the reviewed correction authorizes scoped source changes. Do not ask for a second approval of the same edit. Keep repository publication, active installation, native trust, and cost authority separate. Prepare and verify the complete candidate before asking for any missing delivery authority.
 
 ## Resume a published release
 

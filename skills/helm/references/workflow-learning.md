@@ -12,7 +12,7 @@ Read the original output, the owner's actual words, and the current rule. Identi
 
 For a proposed model allocation or routing change, use the [model evaluation procedure](model-evaluation.md) before recommending the new default. A missed instruction can yield an evaluation case. An unclear check can yield a proposed rubric change. A routine weekly comparison can report either candidate without saving a standing preference.
 
-Ask the owner to confirm exact text and scope before Self Improve saves a rule, updates a setting, or adds a memory. The request to evaluate a model or reflect on a correction does not confirm a rule. Once confirmed, apply the change to the most specific applicable workflow through its owning maintenance route. Repeat the paired check where applicable and record the evidence. Keep technical compounding in its existing workflow. If the skill is unavailable, use this local review and proposal procedure. If the original correction is unavailable, ask for the relevant output and feedback.
+Ask the owner to confirm exact text and scope before Self Improve saves an inferred rule, updates a setting, or adds a memory. An explicit request to fix the reviewed guidance already authorizes those scoped instruction edits through Helm Update. Do not add a second exact-wording approval unless the owner requested endorsement or a required native workflow demands it. This does not grant publication, installation, settings, or memory authority. The request to evaluate a model or reflect on a correction does not confirm a rule. Once confirmed, apply the change to the most specific applicable workflow through its owning maintenance route. Repeat the paired check where applicable and record the evidence. Keep technical compounding in its existing workflow. If the skill is unavailable, use this local review and proposal procedure. If the original correction is unavailable, ask for the relevant output and feedback.
 
 ## Compound project lessons throughout work
 
@@ -69,6 +69,8 @@ At intake, identify each Compound plugin used by the task, including nested work
 If a future Compound plugin provides no native capture procedure, record that fact. Use the existing project learning process when applicable. Do not invent a plugin command or claim that its native capture ran.
 
 Evaluate and save applicable confirmed lessons within the project scope authorized by the installing user. It does not confirm an inferred preference. Preserve Writing's confirmation rule for an inference. Preserve each plugin's evidence, destination and approval requirements.
+
+Consolidate learning at meaningful milestones. A nested workflow can reference its parent's matching evidence instead of making another capture. Do not start a learning workflow for every poll, assertion, or review lens. Existing corrected instructions or regression checks can retain the lesson without another document.
 
 Record one outcome for each used Compound workflow: **recorded**, **not eligible**, or **blocked**. For recorded work, name the native procedure, artifact or changed test, evidence and next use. For ineligible work, give a short reason or an existing rule that already retains it. For blocked capture, retain the missing proof, authority or destination and the next step.
 
