@@ -6,6 +6,7 @@ import hashlib
 import os
 import time
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -267,6 +268,30 @@ class ManagedRecallTests(unittest.TestCase):
             "unavailable",
         )
         self.assertEqual(self.calls(), [])
+
+
+class ManagedRecallLaunchTests(unittest.TestCase):
+    def launch(self, *flags):
+        return subprocess.run(
+            [sys.executable, *flags, str(Path(mr.__file__).resolve()), "--help"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+
+    def test_non_isolated_cli_launch_is_refused_before_imports(self):
+        # The interpreter's import trace shows whether the refusal came first.
+        result = self.launch("-B", "-X", "importtime")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("-I -B", result.stderr)
+        self.assertNotIn("argparse", result.stderr)
+
+    def test_isolated_cli_help_succeeds(self):
+        result = self.launch("-I", "-B")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--receipt-id", result.stdout)
 
 
 if __name__ == "__main__":

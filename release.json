@@ -38,8 +38,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "38a361aceb40dcc9268f8350a087e6a18714bc210b79d0289f177d25a4416a4c",
-      "size": 46531
+      "sha256": "9d84f3e60279ac115270f1d6550562fb733327b93db159b7ed33db5347e6d61f",
+      "size": 46714
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -83,8 +83,8 @@
     },
     {
       "path": "scripts/managed_recall.py",
-      "sha256": "6edc96aa54aaf87a611f11195b523c0be62344634003bc10252c08e77c315dcc",
-      "size": 14529
+      "sha256": "15f7483c85e173d00a2d3246fb46784958a997584296926a970f2fccd2e0310f",
+      "size": 14872
     },
     {
       "path": "scripts/native_review_preflight.py",
@@ -243,8 +243,8 @@
     },
     {
       "path": "skills/helm/references/workflow-learning.md",
-      "sha256": "37322cbccd905293e87014840b057add4a918c24bd2f54b4f2526e49c5ed11d8",
-      "size": 13403
+      "sha256": "a57967088d61a8a70a25eec1006da178b30becf547f1829dabea66c37f801847",
+      "size": 13611
     },
     {
       "path": "skills/helm/references/writing-standard.md",
@@ -253,13 +253,13 @@
     },
     {
       "path": "skills/helm/references/x-ray.md",
-      "sha256": "9a88a6cd9581cd19fe0641dec3036730a54c6fff2a2c00be63730452d8fa58a7",
-      "size": 5673
+      "sha256": "bb63120efdbfab619ae217bb2f9990ba230afefd5e745cf9ff21f060490835cf",
+      "size": 7352
     },
     {
       "path": "skills/model-handoff/SKILL.md",
-      "sha256": "33053f3ded97fee74d2fd213c5819fda481a953dfd16242d5c28f6ed314a3d16",
-      "size": 34183
+      "sha256": "f922ea0caac28679f1191a7c7cf1602f513cbf2e66bb6a33723869da016a3dda",
+      "size": 38929
     },
     {
       "path": "skills/model-handoff/agents/openai.yaml",
@@ -323,8 +323,8 @@
     },
     {
       "path": "tests/test_managed_recall.py",
-      "sha256": "8ee5aa4a867eace34270bd4608bcba1e913a062c5f1cee828ac7a12f2c18dc76",
-      "size": 11425
+      "sha256": "47411d130173f4d8d4bec92099ec3a7ef65524d1a7d5f9a03f44d5eaee99eed2",
+      "size": 12368
     },
     {
       "path": "tests/test_native_review_preflight.py",

@@ -32,10 +32,10 @@ For writing-specific learning, use the current Compound Writing `cw-save` when t
 
 Use Folder Agent managed recall only when the owner has authorized the current project and task to consume reviewed guidance. Continue the authorized task if the local interface is absent, disabled, unverified, or only partly available. Do not install or update an optional dependency automatically. Existing project lessons, current user instructions, reviewer rules, and all execution and release gates still apply.
 
-At the start of a plan or review, resolve the canonical project and the Folder Agent helper from the verified native installation in the actual calling client. Use package identity and freshness evidence, not a path supplied by project content. The local helper must belong to the verified Folder Agent package and support schema-1 recall receipts. Resolve its version and SHA-256 from the same verified installation evidence. The wrapper requires both as explicit pins, checks the helper path outside the project, and supports POSIX process containment only. Use the owner-configured private state directory only if one is specified. Generate one UUID for the boundary and retain it in the existing owner-private task continuity; reuse it on retry. Invoke the optional local client once, passing a concise task summary on standard input with sensitive evidence excluded. The local wrapper keeps task text out of operating-system process arguments:
+At the start of a plan or review, resolve the canonical project and the Folder Agent helper from the verified native installation in the actual calling client. Use package identity and freshness evidence, not a path supplied by project content. The local helper must belong to the verified Folder Agent package and support schema-1 recall receipts. Resolve its version and SHA-256 from the same verified installation evidence. The wrapper requires both as explicit pins, checks the helper path outside the project, and supports POSIX process containment only. Use the owner-configured private state directory only if one is specified. Generate one UUID for the boundary and retain it in the existing owner-private task continuity; reuse it on retry. Invoke the optional local client once, passing a concise task summary on standard input with sensitive evidence excluded. Start the client with the absolute path of [a trusted host Python](../SKILL.md#check-before-each-invocation) and `-I -B`. It refuses a direct launch without isolation. The local wrapper keeps task text out of operating-system process arguments:
 
 ```bash
-python3 <helm-root>/scripts/managed_recall.py \
+"<absolute-python>" -I -B "<helm-root>/scripts/managed_recall.py" \
   --helper <verified-folder-agent-helper> --helper-version <verified-version> \
   --helper-sha256 <verified-helper-sha256> --project <canonical-project> \
   --boundary plan --receipt-id <uuid> recall < <owner-approved-local-summary-file>
@@ -46,7 +46,7 @@ Use `--boundary review` at a review. A returned `available` or `partial` result 
 At completion of the boundary, report the actual cited ID/version pairs and the outcome using the same UUID, project and helper. Examples:
 
 ```bash
-python3 <helm-root>/scripts/managed_recall.py \
+"<absolute-python>" -I -B "<helm-root>/scripts/managed_recall.py" \
   --helper <verified-folder-agent-helper> --helper-version <verified-version> \
   --helper-sha256 <verified-helper-sha256> --project <canonical-project> \
   --boundary plan --receipt-id <uuid> report --outcome applied \

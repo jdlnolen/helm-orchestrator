@@ -1,5 +1,15 @@
 """Optional local Folder Agent receipt client for Helm plan/review boundaries."""
 
+import sys
+
+# Check before any file-backed import: a direct launch without -I puts the script
+# directory and inherited Python settings on the import path.
+if __name__ == "__main__" and not sys.flags.isolated:
+    raise SystemExit(
+        "managed_recall.py requires isolated startup: "
+        "run it with an absolute trusted Python and -I -B"
+    )
+
 import argparse
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -12,7 +22,6 @@ import subprocess
 import stat
 import tempfile
 import time
-import sys
 import uuid
 
 LIMIT = 8
