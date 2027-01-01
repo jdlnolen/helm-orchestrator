@@ -38,8 +38,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "9d84f3e60279ac115270f1d6550562fb733327b93db159b7ed33db5347e6d61f",
-      "size": 46714
+      "sha256": "1bf13a8c1ee3d180cb2e9d2f9bf672b08482548ea73f44b0e3e18345a1793a3e",
+      "size": 46851
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -118,8 +118,8 @@
     },
     {
       "path": "skills/helm/SKILL.md",
-      "sha256": "b52a8de9120746e1d2fb278e879041ff4de4ce2a5b5baceef3e152b818825879",
-      "size": 24455
+      "sha256": "31c68a2050c71eb074829f897c03f0240da8a46d00dd778ad9f65454d74640f8",
+      "size": 24638
     },
     {
       "path": "skills/helm/agents/openai.yaml",
@@ -203,8 +203,8 @@
     },
     {
       "path": "skills/helm/references/project-health.md",
-      "sha256": "8f2e832ac603c091611bf51be601ddf394f34d3acae55ce138f72f980c0fe780",
-      "size": 9783
+      "sha256": "737e97b06a9f11e1e141e013090e5ec826832c4b1b6b7b49a4edc018c5c25eec",
+      "size": 10246
     },
     {
       "path": "skills/helm/references/project-repository.md",
@@ -233,8 +233,8 @@
     },
     {
       "path": "skills/helm/references/thread-continuity.md",
-      "sha256": "fb45d91a30703386895f9b2060a3b58a29936889867dcc95ce71bd0b4f3e3ece",
-      "size": 9031
+      "sha256": "9f48ffcb7351779021be4294609ece06ea4345dbd3465ec8fdf3b09cd5d06047",
+      "size": 9262
     },
     {
       "path": "skills/helm/references/upstream-workflows.md",
@@ -258,8 +258,8 @@
     },
     {
       "path": "skills/model-handoff/SKILL.md",
-      "sha256": "f922ea0caac28679f1191a7c7cf1602f513cbf2e66bb6a33723869da016a3dda",
-      "size": 38929
+      "sha256": "9a9fcf37ec4b9ed3e008908ef5e89e54f40df7cbe1413e0fbc36179480a29062",
+      "size": 41017
     },
     {
       "path": "skills/model-handoff/agents/openai.yaml",

@@ -16,7 +16,7 @@ The connection choice selects the project. A request only to connect or reconnec
 
 ## Make the next thread find Helm
 
-During project setup or other work that authorizes project-file changes, retain a short Helm instruction in the project's existing `AGENTS.md` or equivalent. Update the existing block; preserve other instructions and any `CLAUDE.md` pointer. Use the real canonical paths in this example:
+Before instruction or continuity-record writes, apply [the shared destination check](../../model-handoff/SKILL.md#verify-project-write-destinations). Resolve existing file and parent links within the actual authorized write scope. During project setup or other work that authorizes project-file changes, retain a short Helm instruction in the project's existing `AGENTS.md` or equivalent. Update the existing block; preserve other instructions and any `CLAUDE.md` pointer. Use the real canonical paths in this example:
 
 ```markdown
 <!-- helm-continuity:start -->
